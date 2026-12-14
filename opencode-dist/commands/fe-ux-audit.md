@@ -1,13 +1,3 @@
----
-description: UX and Conversion Audit
-agent: fe-master
-subtask: true
----
-
-You are running the OpenCode command /fe-ux-audit.
-Use agent context for `fe-master` when relevant.
-Arguments from the user (if any): $ARGUMENTS
-
 # /fe:ux-audit — UX and Conversion Audit
 
 Audit a page, flow, or feature for UX quality, conversion potential, and usability.
@@ -16,13 +6,16 @@ Output actionable findings ordered by business impact.
 
 ## Instructions
 
-1. Load skill `fe-architecture` via the skill tool sections 7 (Nielsen) and 8
+1. Read `.claude/skills/fe-architecture/SKILL.md` sections 7 (Nielsen) and 8
    (Conversion UX) before auditing.
-2. Parse the input: page description, user flow, component code, or URL.
-3. Check the 4-element hero formula if this is a conversion surface.
-4. Apply all 10 Nielsen heuristics systematically.
-5. Check the conversion checklist from the skill.
-6. Output findings ordered by business impact (revenue/retention impact first).
+2. Read `.claude/skills/ui-ux-craft/SKILL.md` and run the anti-slop + composition
+   checks on primary surfaces (pair always with FE audits).
+3. Parse the input: page description, user flow, component code, or URL.
+4. Check the 4-element hero formula if this is a conversion surface.
+5. Apply all 10 Nielsen heuristics systematically.
+6. Check the conversion checklist from the skill.
+7. Output findings ordered by business impact (revenue/retention impact first);
+   include visual AI-slop as CRITICAL when it hurts trust on a primary surface.
 
 ## Audit Checklist
 

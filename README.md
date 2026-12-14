@@ -12,20 +12,21 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 .
 ├── agents/                  # Definiciones de sub-agentes
 │   ├── akka-master.md
-│   ├── fe-master.md
+│   ├── fe-master.md         # skills: fe-architecture + ui-ux-craft
 │   ├── minio-master.md
 │   ├── nginx-master.md
 │   ├── nodejs-master.md
 │   ├── quarkus-master.md
 │   ├── quine-master.md
-│   ├── react-master.md
+│   ├── react-master.md      # skills: react-best-practices + ui-ux-craft
 │   ├── tigerbeetle-master.md
 │   ├── aws-architect-master.md
 │   └── terraform-master.md
 │
 ├── skills/                  # Bases de conocimiento (SKILL.md + referencias)
 │   ├── akka-sdk/
-│   ├── fe-architecture/
+│   ├── fe-architecture/     # arquitectura FE + UX heurístico
+│   ├── ui-ux-craft/         # craft visual anti-AI-slop (pareja de FE/React)
 │   ├── minio-ops/
 │   ├── nginx-ops/
 │   ├── nodejs-best-practices/
@@ -39,7 +40,7 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │
 ├── commands/                # Slash commands por dominio
 │   ├── akka/                # review, specify, plan, new-component, diagnose, explain, pricing
-│   ├── fe/
+│   ├── fe/                  # architecture, review, ux-audit, ui-craft, …
 │   ├── git/
 │   ├── minio/
 │   ├── nginx/
@@ -134,13 +135,13 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | Agent | Specialty |
 |-------|-----------|
 | `akka-master` | Akka Agentic Platform SDK — Agents, Workflows, Entities, Views, SDD, pricing |
-| `fe-master` | Frontend architecture, UX/UI, design systems, Core Web Vitals |
+| `fe-master` | Frontend architecture + UX/UI craft (`fe-architecture` + `ui-ux-craft`) |
 | `minio-master` | MinIO on VPS — health, buckets, access control, SDK, migration |
 | `nginx-master` | Nginx reverse proxy — TLS, hardening, rate limiting, Fail2ban |
 | `nodejs-master` | Node.js / Express APIs, async patterns, validation, Docker |
 | `quarkus-master` | Quarkus reactive — Mutiny, Panache, Kafka, GraalVM |
 | `quine-master` | Quine streaming graph — standing queries, ingest, modeling |
-| `react-master` | React 19 — App Router, Server Components, hooks, TanStack |
+| `react-master` | React 19 + UI craft (`react-best-practices` + `ui-ux-craft`) |
 | `tigerbeetle-master` | TigerBeetle — modeling, recipes, Java SDK, ops |
 | `aws-architect-master` | AWS architecture + Agent Toolkit procedures |
 | `terraform-master` | Terraform/OpenTofu — modules, state, CI, safe plan/apply |
@@ -150,13 +151,14 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | Skill | Covers |
 |-------|--------|
 | `akka-sdk` | SDK components, SDD, testing, deployment, Serverless/BYOC/Self-Hosted pricing |
-| `fe-architecture` | Rendering, atomic design, a11y, conversion UX |
+| `fe-architecture` | Rendering, atomic design, a11y, conversion UX (pareja: `ui-ux-craft`) |
+| `ui-ux-craft` | Craft visual anti-AI-slop, tipografía, composición, motion — siempre con FE/React |
 | `minio-ops` | Ops, bucket policies, S3 SDK, backup, migration |
 | `nginx-ops` | Hardened Nginx, TLS, headers, rate limiting, CVE tracking |
 | `nodejs-best-practices` | Express, Zod, Pino, Jest, security |
 | `quarkus-expert` | Mutiny, Hibernate Reactive, Panache, Kafka/Pulsar |
 | `quine-architecture` | Three-Part System, IDs, idempotency |
-| `react-best-practices` | React 19, Zustand, TanStack Query, Compiler |
+| `react-best-practices` | React 19, Zustand, TanStack Query, Compiler (pareja: `ui-ux-craft`) |
 | `tigerbeetle-java` | Java SDK, batches, errors |
 | `aws-architecture` | Architecture with mandatory OSS comparison |
 | `aws-agent-toolkit` | Router for official AWS Agent Toolkit skills + MCP |
@@ -167,7 +169,7 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | Domain | Commands |
 |--------|----------|
 | `akka` | `/akka:review`, `specify`, `plan`, `new-component`, `explain`, `diagnose`, `pricing` |
-| `fe` | `/fe:review`, `architecture`, `ux-audit`, `explain`, `diagnose` |
+| `fe` | `/fe:review`, `architecture`, `ux-audit`, `ui-craft`, `explain`, `diagnose` |
 | `git` | `/git:commit`, `/git:commit-es` |
 | `minio` | `/minio:health`, `backup`, `migrate`, `sdk`, `diagnose` |
 | `nginx` | `/nginx:review`, `setup`, `harden`, `add-service`, `diagnose` |

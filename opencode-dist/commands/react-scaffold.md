@@ -1,24 +1,16 @@
----
-description: Scaffold a New React Project
-agent: react-master
-subtask: true
----
-
-You are running the OpenCode command /react-scaffold.
-Use agent context for `react-master` when relevant.
-Arguments from the user (if any): $ARGUMENTS
-
 # /react:scaffold — Scaffold a New React Project
 
 Generate a complete, production-ready React project from scratch.
-Apply skill `react-best-practices` via the skill tool.
+Apply all rules from `.claude/skills/react-best-practices/SKILL.md`.
 All code is TypeScript by default.
 
 ## Instructions
 
-1. Load skill `react-best-practices` via the skill tool before generating.
-2. Parse arguments: project type (Vite or Next.js), first feature name, addons.
-3. Generate every file listed below — complete, not placeholder stubs.
+1. Read `.claude/skills/react-best-practices/SKILL.md` before generating.
+2. Read `.claude/skills/ui-ux-craft/SKILL.md` and set an intentional visual direction
+   (tokens + type) so the scaffold is not generic AI chrome.
+3. Parse arguments: project type (Vite or Next.js), first feature name, addons.
+4. Generate every file listed below — complete, not placeholder stubs.
 
 ## Output Files
 

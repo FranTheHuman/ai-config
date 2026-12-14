@@ -7,8 +7,10 @@ All code is TypeScript by default.
 ## Instructions
 
 1. Read `.claude/skills/react-best-practices/SKILL.md` before generating.
-2. Parse arguments: project type (Vite or Next.js), first feature name, addons.
-3. Generate every file listed below — complete, not placeholder stubs.
+2. Read `.claude/skills/ui-ux-craft/SKILL.md` and set an intentional visual direction
+   (tokens + type) so the scaffold is not generic AI chrome.
+3. Parse arguments: project type (Vite or Next.js), first feature name, addons.
+4. Generate every file listed below — complete, not placeholder stubs.
 
 ## Output Files
 

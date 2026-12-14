@@ -346,7 +346,7 @@ PY
 
   # Limpiar skills huérfanas (ej. akka-master viejo, tigerbeetle-ops vacío)
   if [[ "$DRY_RUN" -eq 0 ]]; then
-    local keep=" akka-sdk aws-agent-toolkit aws-architecture fe-architecture minio-ops nginx-ops nodejs-best-practices quarkus-expert quarkus-reactive quine-architecture react-best-practices terraform-expert tigerbeetle-java "
+    local keep=" akka-sdk aws-agent-toolkit aws-architecture fe-architecture ui-ux-craft minio-ops nginx-ops nodejs-best-practices quarkus-expert quarkus-reactive quine-architecture react-best-practices terraform-expert tigerbeetle-java "
     local d base
     for d in "$dest_skills"/*/; do
       [[ -d "$d" ]] || continue

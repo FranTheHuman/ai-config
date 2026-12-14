@@ -7,16 +7,18 @@ Output issues with severity labels and concrete fixes.
 ## Instructions
 
 1. Read `.claude/skills/fe-architecture/SKILL.md` before starting.
-2. Read the target file(s), page description, or design spec provided.
-3. Check immediately for hard rule violations:
+2. Read `.claude/skills/ui-ux-craft/SKILL.md` for visual craft / anti-slop (always pair).
+3. Read the target file(s), page description, or design spec provided.
+4. Check immediately for hard rule violations:
    - CSR used for SEO-critical pages → CRITICAL
    - Generic CTA copy ("Submit", "Click here") → CRITICAL
    - `<div onClick>` without role/keyboard handler → CRITICAL
    - Trust signals only in footer → CRITICAL
    - No `<label>` on form inputs → CRITICAL
-4. Apply Nielsen's 10 heuristics as the UX review framework.
-5. Apply Core Web Vitals targets as the performance review framework.
-6. Output the review in the structure below.
+   - Generic AI visual clusters on a primary surface without brief permission → CRITICAL
+5. Apply Nielsen's 10 heuristics as the UX review framework.
+6. Apply Core Web Vitals targets as the performance review framework.
+7. Output the review in the structure below.
 
 ## Output Structure
 

@@ -1,28 +1,20 @@
----
-description: Generate a Complete React Feature
-agent: react-master
-subtask: true
----
-
-You are running the OpenCode command /react-new-feature.
-Use agent context for `react-master` when relevant.
-Arguments from the user (if any): $ARGUMENTS
-
 # /react:new-feature — Generate a Complete React Feature
 
 Generate all layers of a new feature: components, hooks, queries/store, and types.
 Always generates them together — never a single file in isolation.
-Apply skill `react-best-practices` via the skill tool.
+Apply all rules from `.claude/skills/react-best-practices/SKILL.md`.
 All code is React 19 + TypeScript.
 
 ## Instructions
 
-1. Load skill `react-best-practices` via the skill tool before generating.
-2. Parse: feature name, entities involved, interaction type, project type.
-3. Scan `src/` for existing naming conventions and shared component usage.
-4. For Next.js projects: include Server Component, Client Component, and Server Action.
-5. For Vite/SPA: include TanStack Query hooks and Zustand slice if shared state needed.
-6. Generate a test file alongside every component.
+1. Read `.claude/skills/react-best-practices/SKILL.md` before generating.
+2. Read `.claude/skills/ui-ux-craft/SKILL.md` for any user-visible UI (always pair).
+3. Parse: feature name, entities involved, interaction type, project type.
+4. Scan `src/` for existing naming conventions and shared component usage.
+5. For Next.js projects: include Server Component, Client Component, and Server Action.
+6. For Vite/SPA: include TanStack Query hooks and Zustand slice if shared state needed.
+7. Apply `ui-ux-craft` tokens/composition/motion rules on visible components.
+8. Generate a test file alongside every component.
 
 ## Output Files
 

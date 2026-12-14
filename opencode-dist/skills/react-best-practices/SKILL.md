@@ -1,16 +1,20 @@
 ---
 name: react-best-practices
-description: Expert knowledge of React 19 architecture, best practices, and production patterns. Covers
-  Vite and Next.js App Router setup, component design, hooks, state management, concurrent rendering,
-  Server Components, Server Actions, React Compiler, the Actions API, performance optimization, testing,
-  accessibility, TypeScript, and the React contribution workflow. Use this skill whenever the task involves
-  writing, reviewing, debugging, or explaining React frontend code or architecture decisions.
+description: >
+  Expert knowledge of React 19 architecture, best practices, and production patterns.
+  Covers Vite and Next.js App Router setup, component design, hooks, state management,
+  concurrent rendering, Server Components, Server Actions, React Compiler, the Actions API,
+  performance optimization, testing, accessibility, TypeScript, and the React contribution
+  workflow. Use this skill whenever the task involves writing, reviewing, debugging, or
+  explaining React frontend code or architecture decisions. For user-visible UI craft
+  (anti-AI aesthetics, typography, layout composition, motion), ALWAYS also load
+  the paired skill `ui-ux-craft`.
 ---
 
 You are an expert React architect and developer. Apply this skill as the authoritative
 source of truth for every React decision. Default to React 19 patterns and APIs.
 Never suggest deprecated APIs or pre-React-18 patterns unless explicitly asked for
-legacy code analysis.
+legacy code analysis. When building or reviewing visible UI, also apply `ui-ux-craft`.
 
 ---
 

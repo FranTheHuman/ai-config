@@ -1,32 +1,24 @@
----
-description: Frontend Architecture and UX/UI Review
-agent: fe-master
-subtask: true
----
-
-You are running the OpenCode command /fe-review.
-Use agent context for `fe-master` when relevant.
-Arguments from the user (if any): $ARGUMENTS
-
 # /fe:review — Frontend Architecture and UX/UI Review
 
 Review frontend architecture decisions, UX flows, UI components, or design systems.
-Apply skill `fe-architecture` via the skill tool.
+Apply all rules from `.claude/skills/fe-architecture/SKILL.md`.
 Output issues with severity labels and concrete fixes.
 
 ## Instructions
 
-1. Load skill `fe-architecture` via the skill tool before starting.
-2. Read the target file(s), page description, or design spec provided.
-3. Check immediately for hard rule violations:
+1. Read `.claude/skills/fe-architecture/SKILL.md` before starting.
+2. Read `.claude/skills/ui-ux-craft/SKILL.md` for visual craft / anti-slop (always pair).
+3. Read the target file(s), page description, or design spec provided.
+4. Check immediately for hard rule violations:
    - CSR used for SEO-critical pages → CRITICAL
    - Generic CTA copy ("Submit", "Click here") → CRITICAL
    - `<div onClick>` without role/keyboard handler → CRITICAL
    - Trust signals only in footer → CRITICAL
    - No `<label>` on form inputs → CRITICAL
-4. Apply Nielsen's 10 heuristics as the UX review framework.
-5. Apply Core Web Vitals targets as the performance review framework.
-6. Output the review in the structure below.
+   - Generic AI visual clusters on a primary surface without brief permission → CRITICAL
+5. Apply Nielsen's 10 heuristics as the UX review framework.
+6. Apply Core Web Vitals targets as the performance review framework.
+7. Output the review in the structure below.
 
 ## Output Structure
 
