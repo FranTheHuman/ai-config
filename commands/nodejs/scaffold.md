@@ -2,20 +2,21 @@
 
 Generate the complete base structure for a new production-ready Node.js project.
 Includes all shared infrastructure, configuration, and one example feature.
-Apply all rules from `.claude/skills/nodejs-best-practices/SKILL.md`.
+Apply all rules from `~/.claude/skills/nodejs-best-practices/SKILL.md`.
 
 ## Instructions
 
-1. Read `.claude/skills/nodejs-best-practices/SKILL.md` before generating.
-2. Parse the arguments: project name, first feature name, database choice.
+1. Read `~/.claude/skills/nodejs-best-practices/SKILL.md` (and `reference-versions.md` for engines).
+2. Parse the arguments: project name, first feature name, database choice. Default `engines.node` to `>=24` and Docker `node:24-alpine` unless `--node=22|26` is passed.
 3. Generate every file listed below — complete, not placeholder stubs.
 4. All files are TypeScript unless `--js` flag is explicitly passed.
 
 ## Output Files
 
 ### Configuration
-- `tsconfig.json` — strict mode, ES2022, outDir dist
-- `package.json` — scripts: build, start, dev, lint, test, typecheck
+- `tsconfig.json` — strict mode, ES2022, `module: commonjs` (or NodeNext **only** with `"type": "module"` if the user asked for ESM)
+- `package.json` — `engines.node` matching `--node` / default `>=24`; scripts: build, start, dev, lint, test, typecheck
+- `Dockerfile` — `node:24-alpine` (or 22/26 if `--node` set); never invent a higher major than engines
 - `.eslintrc.json` — TypeScript + security plugins, `no-console: error`
 - `.env.example` — all required env vars with placeholder values
 - `.gitignore` — node_modules, dist, .env, coverage, logs

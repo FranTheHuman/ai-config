@@ -5,7 +5,7 @@ This is the HOW — component selection, data models, endpoints, and step sequen
 
 ## Instructions
 
-1. Read `.claude/skills/akka-sdk/SKILL.md` before proceeding.
+1. Read `~/.claude/skills/akka-sdk/SKILL.md`. Read pom `akka-javasdk-parent` and **state SDK version**. Component choices must respect that floor (no AutonomousAgent if < 3.6; no 3.7 Decision guardrails/Evaluators on 3.6). Plans must not introduce Java threads / virtual threads / executors for concurrency.
 2. Read the current feature spec at `specs/<current-branch>/spec.md`.
 3. Read `constitution.md` if it exists — plan must comply with all rules.
 4. Parse the user's technical prompt for architecture decisions.
@@ -15,7 +15,7 @@ This is the HOW — component selection, data models, endpoints, and step sequen
 
 ## Plan must include
 
-- **Components**: which Akka components are needed and why (Agent, Workflow, ESE, KVE, View, Endpoint)
+- **Components**: which Akka components are needed and why (Agent, Workflow, ESE, KVE, View, Endpoint; AutonomousAgent only if SDK ≥ 3.6)
 - **Data model**: entity state types, API request/response records, domain objects
 - **HTTP API contract**: routes, methods, request/response shapes, error codes
 - **Step sequencing**: for Workflows, list all steps and transitions

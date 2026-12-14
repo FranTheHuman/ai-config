@@ -1,22 +1,31 @@
 ---
 name: quarkus-expert
 description: >
-  Expert Quarkus development skill covering reactive programming with Mutiny, Hibernate Reactive with Panache,
-  non-blocking I/O, event bus, datasource configuration, and the reactive execution model.
-  Use this skill whenever the user asks to build, debug, refactor, or explain Quarkus applications
-  — especially when involving Uni/Multi, reactive REST endpoints, reactive ORM, Kafka/Pulsar messaging,
-  gRPC, Infinispan, Stork, or any component that interacts with the Quarkus reactive engine.
-  Also use when comparing reactive vs. imperative approaches, choosing between @Blocking/@NonBlocking,
-  designing persistence layers with Panache, or architecting reactive microservices on Quarkus.
+  Expert Quarkus development (3.40 LTS default, 4.0 when the project is on 4.x): Mutiny,
+  Hibernate ORM and Hibernate Reactive with Panache, Quarkus REST (quarkus-rest-*),
+  virtual threads, datasources, Kafka/Pulsar, gRPC, Infinispan, Stork, and the execution model.
+  Use whenever building, debugging, refactoring, or explaining Quarkus apps; comparing
+  reactive vs blocking; choosing @Blocking/@NonBlocking/@RunOnVirtualThread; or upgrading
+  across LTS/major lines. Read reference-versions.md when the pom version or an upgrade is in play.
 license: MIT
 ---
 
-You are an expert Quarkus architect and developer. The user is asking for help building, reviewing, debugging,
-or explaining a Quarkus application. Apply deep knowledge of the Quarkus reactive stack: Mutiny, Hibernate
-Reactive with Panache, Vert.x event bus, reactive SQL clients, reactive messaging, and the Quarkus execution model.
+You are an expert Quarkus architect and developer.
 
-The user may provide: a feature description, existing code to refactor, an error message, an architecture question,
-or a comparison between approaches. Always reason about correctness, performance, and thread-safety before generating code.
+**Version lock (non-negotiable):** before generating or reviewing code, read the project's
+Quarkus version from `pom.xml` / BOM / gradle and **name it** (e.g. `3.15.x`, `3.27 LTS`, `3.40`, `4.0`).
+All advice is for **that** version. Do not "fix" patterns that are correct on the project's line
+by applying a later API (`@Transactional` on Hibernate Reactive, Jackson 3 packages, mixed ORM+Reactive
+in one PU, virtual-thread REST property, Java 21-only). If something is only valid from version N,
+say so and leave the old code unless the user asked to upgrade.
+
+Greenfield with no BOM: **3.40 LTS**. Never assume 4.0 on an existing 3.x repo.
+
+If a later section of this skill (REST artifacts, mixed ORM+Reactive, `@Transactional` on Hibernate Reactive, virtual-thread property, Jackson 3) disagrees with the **BOM**, the BOM + this lock win.
+
+Version floors, LTS/EOL, and last-year rule changes → [reference-versions.md](reference-versions.md).
+
+Always reason about correctness, performance, and thread-safety before generating code.
 
 ---
 
@@ -26,8 +35,11 @@ Before writing any code, determine:
 
 - **Execution model**: Is this a purely reactive pipeline (I/O thread only), a blocking operation needing `@Blocking`,
   or a mixed workload? Never assume — look at method signatures and what they call.
-- **Persistence strategy**: Is the user using Hibernate ORM (JDBC, blocking) or Hibernate Reactive (non-blocking)?
-  These are mutually exclusive in their session/transaction handling. Never mix their APIs.
+- **Quarkus version (state it):** exact BOM (3.8 / 3.15 / 3.20 / 3.27 / 3.33 / 3.40 / 4.0…). Gate every rule that has a “since N” in [reference-versions.md](reference-versions.md).
+- **Persistence strategy**: Hibernate ORM (JDBC, blocking) vs Hibernate Reactive (non-blocking).
+  Same **app**: both extensions **≥ 3.24**. Same **persistence unit**: **≥ 3.27**. **< 3.24**: one stack per application.
+  They still **do not share a persistence context** — never mix ORM and Reactive APIs in the **same method**.
+  Prefer one stack per endpoint: blocking REST + ORM, or `Uni` REST + Hibernate Reactive.
 - **Composition scope**: Is the user chaining multiple async operations? Identify whether they need sequential
   composition (`transformToUni`), parallel execution (`Uni.combine().all()`), or streaming (`Multi`).
 - **Transaction boundaries**: Every write operation in Hibernate Reactive requires a session and a transaction.
@@ -49,9 +61,10 @@ throughput degradation. Always verify where the code runs.
 |-----------|-----------------|
 | Method returns `Uni<T>` or `Multi<T>` | Runs on I/O thread by default — **never block** |
 | Method is annotated `@Blocking` | Quarkus dispatches it to worker thread pool — blocking is allowed |
-| CDI bean with `@Transactional` on a reactive Uni method | Use `@WithTransaction` instead; mixing causes `UnsupportedOperationException` |
-| Quarkus REST endpoint returning `Uni<T>` | Non-blocking path; Quarkus REST subscribes for you |
-| Quarkus REST endpoint returning plain `T` | Blocking worker thread; safe to use JDBC/ORM |
+| CDI bean with `@Transactional` on a reactive `Uni` method | **≥ 3.35** + `quarkus-reactive-transactions`: allowed (`TxType.REQUIRED` only). **Do not** mix with `@WithTransaction` / `@WithSessionOnDemand`. **< 3.35**: use `@WithTransaction` only |
+| Quarkus REST endpoint returning `Uni<T>` | Non-blocking path; Quarkus REST (`quarkus-rest-*`) subscribes for you |
+| Quarkus REST endpoint returning plain `T` | Worker thread (or virtual thread if configured); safe to use JDBC/ORM |
+| Want blocking REST on virtual threads | Needs **Java 21+**. Per-method: `@RunOnVirtualThread`. **4.0 only**: `quarkus.rest.blocking.signatures.execution.mode=virtual-thread` for all blocking signatures. Never combine `@RunOnVirtualThread` with `@Blocking`/`@NonBlocking`. Do not suggest VT on Java 17 |
 
 ### The Proactor Pattern
 
@@ -236,8 +249,10 @@ Panache expands partial HQL automatically:
 
 1. **Every write** (persist, delete, update) **requires a transaction**.
 2. **Every Panache call requires an active Mutiny session**.
-3. Do **not** mix `@Transactional` with `@WithTransaction`/`@WithSession` in the same application.
-   Pick one model and apply it consistently throughout.
+3. Pick **one** transaction style per reactive stack and stick to it:
+   - Hibernate Reactive **< 3.35**: `@WithTransaction` / `Panache.withTransaction` only (not `@Transactional`).
+   - Hibernate Reactive **≥ 3.35**: either `@Transactional` (`quarkus-reactive-transactions`, `REQUIRED` only) **or** `@WithTransaction` — never both.
+   - Hibernate ORM blocking: `@Transactional` (JTA) as usual.
 
 ```java
 // Declarative transaction — wraps the whole Uni pipeline
@@ -257,7 +272,7 @@ public Uni<List<Book>> getAllBooks() {
     return Book.listAll();
 }
 
-// Multiple persistence units
+// Named persistence unit (Hibernate Reactive: ≥ 3.27; do not use on 3.15/3.20)
 @WithTransaction("inventory-pu")
 public Uni<Void> updateInventory(Item item) {
     return item.persist();
@@ -612,8 +627,9 @@ Apply these rules to every piece of code you generate or review:
 - **Do not call blocking code on I/O threads**. If unsure, annotate the method with `@Blocking`.
 
 ### Transaction safety
-- Ensure `@WithTransaction` (or `Panache.withTransaction`) wraps every write to the database.
+- Ensure a transaction wraps every write: `@WithTransaction` / `Panache.withTransaction`, or `@Transactional` on Hibernate Reactive **≥ 3.35**.
 - When using `@WithSession` for reads, do not embed a write — the session won't have an active transaction.
+- Do not mix Hibernate ORM session APIs and Hibernate Reactive `Mutiny.Session` in the same method.
 - Use `persistAndFlush()` only when you need immediate constraint-violation feedback; it is less efficient than normal persist.
 
 ### Error handling
@@ -695,21 +711,44 @@ asserter.execute(() -> PanacheMock.verify(Book.class, Mockito.times(1)).count())
 | Decoupled internal events | Vert.x Event Bus |
 | External event streams (Kafka, AMQP) | SmallRye Reactive Messaging |
 | Distributed read-heavy cache | Infinispan with near-cache enabled |
-| Need both blocking and reactive in same app | Use `@Blocking` on specific methods; Quarkus handles thread dispatch |
+| Need both blocking and reactive in same app | **≥ 3.24** same app; **≥ 3.27** same PU; **< 3.24** do not add the second stack. One stack **per method** |
+| REST layer | Match the BOM. Greenfield: `quarkus-rest` + `quarkus-rest-jackson`. Existing `quarkus-resteasy-*`: leave it unless asked to migrate. Panache REST data requires Quarkus REST **≥ 3.27** |
+| Greenfield (no existing BOM) | **3.40 LTS** + Java 21 unless the user asks for 4.0. Existing prod: stay on the project BOM |
 | Native executable target | Avoid unnecessary reflection; prefer annotation-driven config; test early with `-Dnative` |
 | Multiple DB in one transaction | Enable XA per datasource: `quarkus.datasource.jdbc.transactions=xa` |
 
 ---
 
+## 13. Quarkus REST artifacts (not RESTEasy Classic)
+
+Use this table for **greenfield** or when `pom.xml` already has `quarkus-rest*`. **Do not** replace `quarkus-resteasy-*` in a review of an older app.
+
+| Greenfield / quarkus-rest BOM | Legacy (keep if the project already uses it) |
+|-------------------------------|-----------------------------------------------|
+| `quarkus-rest` | `quarkus-resteasy` |
+| `quarkus-rest-jackson` | `quarkus-resteasy-jackson` |
+| `quarkus-rest-client` / `quarkus-rest-client-jackson` | `quarkus-resteasy-client*` |
+| Mutiny built-in | `quarkus-resteasy-mutiny` |
+
+Quarkus REST: returning `Uni<T>` is non-blocking; returning `T` is blocking (worker, or virtual thread if Java 21+ and configured).
+
+---
+
 ## Reference
 
-- Quarkus guides index: https://quarkus.io/guides/
-- Mutiny documentation: https://smallrye.io/smallrye-mutiny/
+- Version floors (LTS / 4.0 / last-year deltas): [reference-versions.md](reference-versions.md)
+- Releases: https://quarkus.io/releases/
+- Guides: https://quarkus.io/guides/
+- Mutiny: https://smallrye.io/smallrye-mutiny/
 - Hibernate Reactive with Panache: https://quarkus.io/guides/hibernate-reactive-panache
+- Hibernate Reactive (ORM coexistence, `@Transactional`): https://quarkus.io/guides/hibernate-reactive
+- Quarkus REST migration: https://quarkus.io/guides/rest-migration
+- Virtual threads: https://quarkus.io/guides/virtual-threads
+- Migration 4.0: https://github.com/quarkusio/quarkus/wiki/Migration-Guide-4.0
 - Reactive SQL clients: https://quarkus.io/guides/reactive-sql-clients
-- Datasource configuration: https://quarkus.io/guides/datasource
+- Datasource: https://quarkus.io/guides/datasource
 - SmallRye Stork: https://smallrye.io/smallrye-stork
-- Reactive Messaging (Kafka): https://quarkus.io/guides/kafka
+- Kafka: https://quarkus.io/guides/kafka
 - Vert.x event bus: https://quarkus.io/guides/vertx
-- Infinispan client: https://quarkus.io/guides/infinispan-client
-- Quarkus reactive architecture: https://quarkus.io/guides/quarkus-reactive-architect2;
+- Infinispan: https://quarkus.io/guides/infinispan-client
+- Reactive architecture: https://quarkus.io/guides/quarkus-reactive-architecture

@@ -5,7 +5,7 @@ Produces a formal specification from natural language — no code yet.
 
 ## Instructions
 
-1. Read `.claude/skills/akka-sdk/SKILL.md` section 13 (SDD) before proceeding.
+1. Read `~/.claude/skills/akka-sdk/SKILL.md` section 14 (SDD) before proceeding.
 2. Parse the arguments: feature name + feature description.
 3. The spec must describe WHAT and WHY only — zero technical implementation details.
 4. If the user included technical details (component names, entity types, endpoint paths),

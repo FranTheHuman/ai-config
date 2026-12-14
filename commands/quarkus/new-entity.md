@@ -1,15 +1,15 @@
 # /new-entity — Generate a Panache Entity
 
-Generate a complete Hibernate Reactive + Panache entity with its repository, common queries,
-and migration SQL. Apply `.claude/skills/quarkus-reactive/SKILL.md` throughout.
+Generate a Panache entity + repository matching the **project BOM and persistence stack**
+(Hibernate ORM blocking **or** Hibernate Reactive). Apply `~/.claude/skills/quarkus-expert/SKILL.md`.
 
 ## Instructions
 
-1. Read `.claude/skills/quarkus-reactive/SKILL.md` before generating any code.
+1. Read `~/.claude/skills/quarkus-expert/SKILL.md`. Read `pom.xml` and **state the Quarkus version**.
 2. Parse the arguments to extract: entity name, fields, relationships, and pattern preference.
 3. If the pattern is not specified, **default to Repository** (better separation of concerns for new code).
 4. Scan `src/main/java/` to match the existing package structure and naming conventions.
-5. Scan `src/main/resources/application.properties` to confirm the datasource kind (reactive or JDBC).
+5. Scan `pom.xml` and `application.properties`: if the project uses Hibernate ORM (not Reactive), generate `io.quarkus.hibernate.orm.panache` + `@Transactional`, not the reactive variants.
 6. Generate all files listed in the Output section.
 
 ## Output Files
@@ -46,8 +46,8 @@ Examples:
 
 ## Constraints from Skill
 
-- Import `io.quarkus.hibernate.reactive.panache.*` — never the ORM variant
-- Every generated write method must be wrapped in `@WithTransaction` or `Panache.withTransaction()`
-- Every generated read method must be annotated `@WithSession`
+- Import the Panache package that matches the project (`hibernate.reactive.panache` **or** `hibernate.orm.panache`), never both in the same class
+- Reactive stack: writes `@WithTransaction` / `Panache.withTransaction()`; reads `@WithSession`
+- ORM blocking stack: writes `@Transactional`; do **not** emit `@WithSession` / `@WithTransaction`
 - Do NOT generate `listAll()` without a page limit warning comment
 - Generated IDs use `PanacheEntity` (auto Long ID) unless the user specifies otherwise

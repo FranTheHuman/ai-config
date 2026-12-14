@@ -5,7 +5,7 @@ Identify the root cause category, explain why it happened, and provide a concret
 
 ## Instructions
 
-1. Read `.claude/skills/quarkus-reactive/SKILL.md` before diagnosing.
+1. Read `~/.claude/skills/quarkus-expert/SKILL.md` before diagnosing.
 2. If no stacktrace or error message is provided, ask for it before proceeding.
 3. Read the files mentioned in the stacktrace or provided by the user.
 4. Classify the root cause into one of the categories below.
@@ -18,7 +18,7 @@ Identify the root cause category, explain why it happened, and provide a concret
 | **Blocked I/O thread** | `BlockingOperationNotAllowedException`, high latency under load, thread pool exhaustion |
 | **Missing session** | `LazyInitializationException`, `No current Mutiny.Session`, session closed errors |
 | **Missing transaction** | `TransactionRequiredException`, rollback on commit, data not persisted |
-| **Mixed ORM/Reactive APIs** | `ClassCastException` on session, wrong `PanacheEntity` import |
+| **Mixed ORM/Reactive APIs** | Wrong `PanacheEntity` import in the **same method**. Two stacks in one app: valid **≥ 3.24** only |
 | **Broken reactive chain** | Operation runs but result is ignored, `Uni` created but never subscribed |
 | **Nested subscribe** | Callbacks fire out of order, partial results, hard-to-reproduce bugs |
 | **Configuration error** | `CDIException`, extension not found, datasource not configured, wrong `db-kind` |
@@ -50,7 +50,7 @@ but *why* the session was null at that point in the reactive pipeline.
 ### Prevention
 
 The rule or pattern to apply going forward to avoid this class of error. Reference the
-relevant section of `.claude/skills/quarkus-reactive/SKILL.md` by number.
+relevant section of `~/.claude/skills/quarkus-expert/SKILL.md` by number.
 
 ## Arguments
 

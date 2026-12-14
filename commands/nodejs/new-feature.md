@@ -2,11 +2,11 @@
 
 Generate all four layers of a new feature: routes, controller, service, and repository.
 Always generates them together — never a single layer in isolation.
-Apply all rules from `.claude/skills/nodejs-best-practices/SKILL.md`.
+Apply all rules from `~/.claude/skills/nodejs-best-practices/SKILL.md`.
 
 ## Instructions
 
-1. Read `.claude/skills/nodejs-best-practices/SKILL.md` before generating any code.
+1. Read `~/.claude/skills/nodejs-best-practices/SKILL.md`. Note effective Node major from engines/Docker; do not use §19 APIs above that floor.
 2. Parse the arguments: feature name, fields/domain, HTTP operations needed.
 3. Scan `src/` for existing package structure and naming conventions.
 4. Generate all files listed below — always the full set, never partial.

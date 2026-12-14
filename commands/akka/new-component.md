@@ -1,11 +1,11 @@
 # /akka:new-component — Generate an Akka SDK Component
 
 Generate a complete, production-ready Akka SDK component with its test class.
-Apply all rules from `.claude/skills/akka-sdk/SKILL.md`.
+Apply all rules from `~/.claude/skills/akka-sdk/SKILL.md`.
 
 ## Instructions
 
-1. Read `.claude/skills/akka-sdk/SKILL.md` before generating any code.
+1. Read `~/.claude/skills/akka-sdk/SKILL.md`. Read pom `akka-javasdk-parent` and state SDK version. Do not generate `AutonomousAgent` if SDK < 3.6; do not generate 3.7 Decision guardrails/Evaluators on 3.6. Never generate `Thread` / virtual threads / executors for concurrency.
 2. Parse the arguments: component type, name, package, and any domain context.
 3. Scan `src/main/java/` for existing package structure and naming conventions.
 4. Scan `src/main/resources/application.conf` for datasource or model configuration.

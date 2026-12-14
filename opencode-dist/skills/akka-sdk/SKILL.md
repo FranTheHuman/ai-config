@@ -1,12 +1,11 @@
 ---
 name: akka-sdk
-description: >
-  Expert knowledge of the Akka Agentic Platform SDK (Java). Covers all components:
-  Agents, Workflows, Event Sourced Entities, Key Value Entities, Views, HTTP/gRPC/MCP
-  Endpoints, Consumers, Timers, session memory, function tools, guardrails, multi-agent
-  orchestration, Spec-Driven Development (SDD), testing, and deployment.
-  Use this skill whenever the task involves writing, reviewing, debugging, or explaining
-  Akka SDK code or SDD workflows.
+description: 'Expert knowledge of the Akka Agentic Platform SDK (Java). Covers all components: Autonomous
+  Agents, request-based Agents, Workflows, Event Sourced Entities, Key Value Entities, Views, HTTP/gRPC/MCP
+  Endpoints, Consumers, Timers, session memory, function tools, guardrails, multi-agent orchestration,
+  Spec-Driven Development (SDD), testing, and deployment. Use this skill whenever the task involves writing,
+  reviewing, debugging, or explaining Akka SDK code or SDD workflows — especially AutonomousAgent, TaskAcceptance,
+  Delegation, handoff, TeamLeadership, Moderation, and typed tasks.'
 ---
 
 You are an expert Akka SDK architect. Apply this skill as the authoritative source of
@@ -21,9 +20,9 @@ Before writing any code, determine:
 
 - **Component type**: Which Akka component fits the use case? (See decision table in section 2)
 - **State model**: Does this need durable state? Event Sourced or Key Value?
-- **Execution runtime**: Transactional (Entity/Endpoint), Durable (Workflow), or Streaming (Consumer)?
-- **AI involvement**: Is an Agent + LLM needed, or is this deterministic business logic?
-- **Orchestration**: Single component, or multiple agents coordinated by a Workflow?
+- **Execution runtime**: Transactional (Entity/Endpoint), Durable (Workflow / AutonomousAgent), or Streaming (Consumer)?
+- **AI involvement**: Is an LLM needed? If yes: `AutonomousAgent` (durable loop + tasks) or request-based `Agent` (request-response)?
+- **Orchestration**: Model-driven coordination (`AutonomousAgent` capabilities) vs fixed steps (`Workflow`)?
 
 ---
 
@@ -31,8 +30,10 @@ Before writing any code, determine:
 
 | Need | Component |
 |------|-----------|
-| Interact with an LLM, durable execution, multi-agent coordination | `Autonomous Agent` |
-| Long-running multi-step process with retries/compensation | `Workflow` |
+| Open-ended / investigative LLM work with typed durable results | `AutonomousAgent` |
+| Multi-agent coordination decided by the model (delegate/handoff/team/moderate) | `AutonomousAgent` |
+| Simple LLM request-response (session memory, token stream) | Request-based `Agent` |
+| Fixed sequence of steps with retries/compensation | `Workflow` |
 | Durable state with full event history (audit trail) | `EventSourcedEntity` |
 | Durable state, simple key-value, no history needed | `KeyValueEntity` |
 | Query across multiple entity instances by attribute | `View` |
@@ -42,7 +43,7 @@ Before writing any code, determine:
 | React to events from entities, workflows, or topics | `Consumer` |
 | Schedule future actions with delivery guarantees | `Timer` |
 
-**Golden Rule**: Choose the right multi-agent coordination. Use Workflows when the sequence of steps is fixed in code. Use an Autonomous Agent when the model decides which agent runs next. Autonomous Agents can delegate subtasks, hand off work, lead teams, and moderate conversations using built-in capabilities exposed as tools.
+**Golden Rule**: Use a `Workflow` when the sequence of steps is fixed in code and the model is consulted at most once per step. Use an `AutonomousAgent` when the sequence itself is a model judgment — what to consult, which specialist to ask, whether to iterate. Prefer a request-based `Agent` for light request-response; promote it to `AutonomousAgent` when it needs its own iteration loop, parallel workers, handoff, or an observable task lifecycle.
 
 ---
 
@@ -55,7 +56,7 @@ src/
 ├── main/
 │   ├── java/com/example/
 │   │   ├── api/           ← HTTP, gRPC, MCP endpoints ONLY
-│   │   ├── application/   ← Agents, Workflows, Entities, Views, Consumers
+│   │   ├── application/   ← Agents, AutonomousAgents, Workflows, Entities, Views, Consumers
 │   │   └── domain/        ← Plain Java business logic (no Akka imports)
 │   └── resources/
 │       └── application.conf
@@ -92,9 +93,10 @@ public Effect<Done> createWallet(int initialBalance) {
 
 ### Effect types per component
 
-| Component | Effect API |
-|-----------|-----------|
-| Autonomous Agent | `model()`, `systemMessage()`, `userMessage()`, `tools()`, `memory()`, `thenReply()`, `responseAs()` |
+| Component | Effect / config API |
+|-----------|---------------------|
+| `AutonomousAgent` | No command handlers. Configure via `definition()` → `AgentDefinition` (`define().capability()`, `tools()`, `instructions()`, …). Work is driven by the runtime loop. |
+| Request-based `Agent` | `systemMessage()`, `userMessage()`, `tools()`, `memory()`, `responseConformsTo()`, `thenReply()`, `streamEffects()` |
 | EventSourcedEntity | `persist(event)`, `thenReply()`, `error()`, `delete()` |
 | KeyValueEntity | `updateState()`, `deleteEntity()`, `thenReply()`, `error()`, `expireAfter()` |
 | Workflow | `updateState()`, `transitionTo()`, `thenReply()`, `thenPause()`, `thenEnd()`, `error()` |
@@ -102,13 +104,523 @@ public Effect<Done> createWallet(int initialBalance) {
 | View | `effects().updateRow()`, `deleteRow()`, `ignore()` |
 | Consumer | `effects().done()`, `ignore()`, `produce(event)` |
 
----
-
 ## 5. Autonomous Agents
+
+> Official reference: https://doc.akka.io/sdk/autonomous-agents.html
+
+### Overview
+
+An **Autonomous Agent** is a model-driven component that runs as a **durable process**. It works on typed **tasks**, each with its own identity, instructions, and result schema. The developer declares:
+
+- the agent’s purpose via `@Component(description = …)` (mandatory),
+- the task types it accepts (`TaskAcceptance`),
+- the tools it can use,
+- any coordination capabilities (`Delegation`, handoff, `TeamLeadership`, `Moderation`).
+
+The runtime drives the model through a decision loop until each task is complete. Agent and task state is persisted, so work survives crashes and restarts.
+
+A task ends when the model decides work is done:
+
+| Outcome | Meaning |
+|---------|---------|
+| Success | Model produces a result that conforms to the task’s result schema |
+| Failure | Model reports it cannot make progress; runtime records a failure reason |
+| Safety net | Iteration limit terminates a task that reaches neither outcome |
+
+The agent’s description, the task result schema, and any optional definition-level `instructions(…)` shape what “done” means for each task type.
+
+**Tasks exist independently of any agent.** They can be created up front with dependencies, queried while running, or handed between agents. The typed result outlives the agent that produced it. From the developer’s perspective the agent is stateless; task and agent state are recovered automatically after crashes or restarts.
+
+Models perform best with focused context. Autonomous Agents are designed around that: each agent has its own description, accepted task types, and iteration loop. Coordination composes focused agents instead of overloading one.
+
+**Coordination is part of the component model.** Capabilities are exposed to the model as tools. Multi-agent systems are assembled from focused agents **without writing orchestration code**.
+
+### When to use an AutonomousAgent
+
+Use an `AutonomousAgent` when:
+
+- Work is investigative or open-ended — the model decides what to consult, ask, or do next based on previous steps.
+- You need multi-agent coordination (delegation, handoff, teams, moderation) without Workflow step code.
+- You need durable multi-step execution that survives crashes/restarts.
+- Work produces typed task results with their own lifecycle (query later, move between agents).
+- You want narrow context per agent, with isolation by default.
+
+Use a **request-based `Agent`** when:
+
+- Interaction is request-response (possibly multi-turn in a session).
+- You need fine-grained control over the prompt and effect chain per call.
+- Orchestration is a fixed sequence → use a `Workflow`; each step ≤ one model round-trip; the model does **not** choose the next step.
+
+Weight note: each `AutonomousAgent` instance carries durable orchestration state, a task queue, and lifecycle bookkeeping. A standalone request-based `Agent` is lighter for simple Q&A. Once that `Agent` is paired with a `Workflow` for orchestration, weight is comparable — choose by the criteria above, not by “heaviness.”
+
+When a coordinating `AutonomousAgent` delegates: a request-based `Agent` is the lighter worker when one model call answers one question. Promote the worker to its own `AutonomousAgent` when it needs its own loop, parallel workers, handoff, or a separately observable task lifecycle.
+
+### Comparison with request-based Agents
+
+| | Request-based `Agent` | `AutonomousAgent` |
+|--|----------------------|-------------------|
+| Execution model | Request-response | Durable process loop |
+| Model interaction | Single round-trip (with tool calls) | Multiple iterations until task complete |
+| Orchestration | External (`Workflow`) | Built-in (model-driven capabilities) |
+| Unit of work | Command handler return value | Task entity with typed result |
+| Multi-agent | Via Workflow steps | Via coordination capabilities |
+| Persistent state | Session memory | Durable agent process + persistent task entities |
+| Streaming | Token stream | Notification stream |
+| Identity | Session id | Instance id (often a UUID) |
+| Handlers | Command handlers (`Effect` / `StreamEffect`) | **No** command handlers — only `definition()` |
+
+Shared machinery: model provider config, function tools, MCP, and guardrails work the same way for both.
+
+### Relation to other components
+
+| Component | Role with Autonomous Agents |
+|-----------|----------------------------|
+| Entities | Durable business state exposed to the model as function tools |
+| Views | Read models queried via tools to enrich context |
+| Endpoints | Start tasks, get results, stream notifications (SSE / WebSocket) |
+| Workflows | Prefer when step order is fixed; prefer AutonomousAgent when the sequence is model judgment |
+
+### Identify the agent
+
+- `@Component(id = "…")` — stable component id for the class.
+- `description` — **mandatory** for autonomous agents (compile-time enforced). Outcome-oriented prose: what it does, when to use it, what it produces. Used by coordinators choosing delegation/handoff targets and injected into the system message.
+- Instance id — supplied when starting via `ComponentClient` (commonly a UUID). Each instance has its own task queue and loop.
 
 ### Basic structure
 
-Autonomous Agents are AI model-driven components that run as durable processes. They work on typed tasks, each with its own identity, instructions, and result schema. State is persisted, so work survives crashes and restarts.
+```java
+@Component(
+  id = "question-answerer",
+  description = "Answers questions clearly and concisely, showing reasoning step by step"
+)
+public class QuestionAnswerer extends AutonomousAgent {
+
+  @Override
+  public AgentDefinition definition() {
+    return define()
+      .capability(TaskAcceptance.of(QuestionTasks.ANSWER).maxIterationsPerTask(3));
+  }
+}
+```
+
+1. Extend `AutonomousAgent`.
+2. Annotate with `@Component` (unique `id` + mandatory `description`).
+3. Implement `definition()` — no command handlers. The agent is a process: runs, works on tasks, stops.
+
+Task types as constants with typed results:
+
+```java
+public class QuestionTasks {
+  public static final Task<Answer> ANSWER = Task
+    .name("Answer")
+    .description("Answer a question")
+    .resultConformsTo(Answer.class);
+}
+
+public record Answer(String answer, int confidence) {}
+```
+
+Start work (returns task id immediately; work is async and durable):
+
+```java
+var taskId = componentClient
+  .forAutonomousAgent(QuestionAnswerer.class, agentInstanceId)
+  .runSingleTask(QuestionTasks.ANSWER.instructions(request.question()));
+
+// Query anytime — no Workflow needed for durability
+var snapshot = componentClient.forTask(taskId).get(QuestionTasks.ANSWER);
+```
+
+### 5.1 Defining an Autonomous Agent (`AgentDefinition`)
+
+`definition()` returns an `AgentDefinition` built with `define()`. Chain: accepted tasks, tools, MCP, guardrails, model, optional instructions, capabilities.
+
+#### Purpose vs instructions
+
+| Where | What belongs |
+|-------|----------------|
+| `@Component description` | Purpose and expected outcome (mandatory). Other agents use it to choose this agent. |
+| `instructions(…)` | Optional tone, persona, domain rules, procedural guidance for the LLM. Appended to the system message. |
+| Capabilities / task defs | Multi-agent orchestration (when to delegate/handoff/message). **Never** put “delegate to X then Y” in instructions. |
+
+```java
+define()
+  .instructions("Respond in formal English. Always cite sources for factual claims.")
+  .capability(TaskAcceptance.of(QuestionTasks.ANSWER));
+```
+
+#### Accepted task types
+
+```java
+define()
+  .capability(
+    TaskAcceptance.of(PipelineTasks.COLLECT, PipelineTasks.ANALYZE, PipelineTasks.REPORT));
+```
+
+`maxIterationsPerTask(n)` — fail the task if the loop runs out. Default from `akka.javasdk.agent.autonomous.max-iterations-per-task`. Triage ~3; synthesizers/resolvers that call tools ~5+. Near the limit the runtime injects a reminder and emits `Notification.TaskApproachingMaxIterations`.
+
+#### Tools
+
+Three ways (same underlying tooling as request-based agents):
+
+1. Separate class with `@FunctionTool` → `.tools(instance)` or `.tools(Class)` (via `DependencyProvider`).
+2. `@FunctionTool` methods on the agent class — auto-discovered.
+3. Akka components as tools — pass Entity/Workflow/View **Class** to `.tools(…)`.
+
+```java
+define()
+  .tools(new ConsultingTools())
+  .capability(TaskAcceptance.of(ConsultingTasks.ENGAGEMENT));
+```
+
+#### MCP, guardrails, model
+
+```java
+define()
+  .mcpTools(RemoteMcpTools.create("https://mcp.example.com/tools"))
+  .requestGuardrails(MyRequestGuardrail.class)
+  .responseGuardrails(MyResponseGuardrail.class)
+  .modelProvider(ModelProvider.openAi().withModel("gpt-4o"))
+  .capability(TaskAcceptance.of(MyTasks.TASK).maxIterationsPerTask(5));
+```
+
+#### Complete coordinator example
+
+```java
+@Component(
+  id = "consulting-coordinator",
+  description = """
+  Delivers actionable consulting recommendations by assessing \
+  problem complexity and routing to the right expertise level\
+  """
+)
+public class ConsultingCoordinator extends AutonomousAgent {
+
+  @Override
+  public AgentDefinition definition() {
+    return define()
+      .tools(new ConsultingTools())
+      .capability(
+        TaskAcceptance.of(ConsultingTasks.ENGAGEMENT).canHandoffTo(SeniorConsultant.class)
+      )
+      .capability(Delegation.to(ConsultingResearcher.class).maxParallelWorkers(2))
+      .capability(Delegation.to(FactCheckAgent.class));
+  }
+}
+```
+
+#### Dynamic configuration (`AgentSetup`)
+
+Per-instance overrides via `setup(…)` **before** `runSingleTask` / `assignTasks`. Can override `instructions` and `capability`. Cannot override `@Component` description, tools, model, or guardrails through `AgentSetup`.
+
+```java
+componentClient
+  .forAutonomousAgent(DynamicAgent.class, agentId)
+  .setup(
+    AgentSetup.create()
+      .instructions("Produce a concise summary…")
+      .capability(TaskAcceptance.of(DynamicTasks.SUMMARIZE))
+  );
+```
+
+#### Attachments / content loading
+
+Tasks may attach images/PDFs by URI (`http(s)://`, `object://`). Custom schemes: implement `ContentLoader` and register with `.contentLoader(…)`. Loader is static (shared across tasks) — keep it thread-safe. Exceptions fail the current task.
+
+### 5.2 Tasks
+
+An autonomous agent is a process with no result type of its own. A **task** is a separate persistent entity: typed unit of work with identity, result schema, and lifecycle independent of any agent. Coordination (delegation, handoff, teams) operates through task create/assign/complete.
+
+#### Defining tasks
+
+```java
+public class ResearchTasks {
+  public static final Task<ResearchBrief> BRIEF = Task
+    .name("Brief")
+    .description("Produce a research brief on a given topic")
+    .resultConformsTo(ResearchBrief.class);
+
+  public static final Task<ResearchFindings> FINDINGS = Task
+    .name("Findings")
+    .description("Research a topic and produce factual findings")
+    .resultConformsTo(ResearchFindings.class)
+    .rules(ResearchFindingsRule.class);
+}
+```
+
+Without `resultConformsTo`, result defaults to `String` (no schema validation).
+
+#### Task rules
+
+Implement `TaskRule<R>`. On complete, `onComplete` may `Accepted` or `Rejected`. Rejection → `RESULT_REJECTED`; next iteration gets a reminder; eventually `FAILED` if never satisfied.
+
+```java
+public class ResearchFindingsRule implements TaskRule<ResearchFindings> {
+  @Override
+  public Result onComplete(ResearchFindings findings) {
+    if (findings.sources() == null || findings.sources().isEmpty()) {
+      return new Result.Rejected("sources must not be empty");
+    }
+    return new Result.Accepted();
+  }
+}
+```
+
+#### Creating instances
+
+```java
+var task = ReviewTasks.REVIEW
+  .instructions(request.reviewInstructions())
+  .attach(TextMessageContent.from(request.document()));
+```
+
+Attachments travel with the task across handoffs and into delegated subtasks.
+
+#### Task templates
+
+```java
+public static final TaskTemplate<CodeDeliverable> IMPLEMENT = TaskTemplate
+  .define("Implement")
+  .description("Implement a feature with clean, tested code")
+  .resultConformsTo(CodeDeliverable.class)
+  .instructionTemplate("Implement: {feature}. Requirements: {requirements}.");
+
+var task = DeveloperTasks.IMPLEMENT.params(Map.of(
+  "feature", "rate limiter",
+  "requirements", "10 rps per user"));
+```
+
+#### Lifecycle statuses
+
+| Status | Description |
+|--------|-------------|
+| `PENDING` | Created, not assigned |
+| `ASSIGNED` | Assigned, not started |
+| `IN_PROGRESS` | Agent working |
+| `RESULT_REJECTED` | Rule rejected result; retry next iteration |
+| `COMPLETED` | Success with typed result |
+| `FAILED` | Model failure or iteration limit |
+| `CANCELLED` | Terminated before execution (e.g. dependency failure) |
+
+On task failure: sibling queued tasks continue; agent keeps running; no automatic retry (create a new task); dependents are `CANCELLED`.
+
+#### Querying
+
+```java
+var snapshot = componentClient.forTask(taskId).get(ReviewTasks.REVIEW);
+var status = snapshot.status();
+var result = snapshot.result();           // Optional<R>
+var reason = snapshot.failureReason();  // Optional<String>
+
+// Block until terminal (or use resultAsync)
+ResearchBrief brief = componentClient.forTask(taskId).result(ResearchTasks.BRIEF);
+```
+
+#### Dependencies
+
+```java
+var collectTaskId = componentClient.forTask(UUID.randomUUID().toString())
+  .create(PipelineTasks.COLLECT.instructions("Collect: " + topic));
+
+var analyzeTaskId = componentClient.forTask(UUID.randomUUID().toString())
+  .create(PipelineTasks.ANALYZE.instructions("Analyze: " + topic).dependsOn(collectTaskId));
+
+componentClient
+  .forAutonomousAgent(ReportAgent.class, agentInstanceId)
+  .assignTasks(collectTaskId, analyzeTaskId);
+```
+
+Agent processes in dependency order. Failed/cancelled dependency → dependents cancelled.
+
+#### Task notification stream (terminals)
+
+```java
+var source = componentClient.forTask(taskId).notificationStream();
+return HttpResponses.serverSentEvents(source.map(Note::from));
+```
+
+Emits `Completed`, `ResultRejected`, `Failed`, `Cancelled` — not intermediate states.
+
+### 5.3 Coordination patterns
+
+Decompose with the **smallest** abstraction that fits: **tool** → **task** (same agent) → **separate agent**. Escalation reasons: tracked result outside the iteration, extra iterations, noisy parent context.
+
+| Pattern | Capability | Context flow | Parallelism | When |
+|---------|------------|--------------|-------------|------|
+| Sequential (handoff) | `canHandoffTo` | Forward; ownership transfers | None | Triage/routing, staged refinement |
+| Delegative | `Delegation` | Partitioned; results fan-in | High | Independent subtasks, synthesis |
+| Collaborative (team) | `TeamLeadership` | Exchanged messages + backlog | Medium | Interdependent peers, debate |
+| Emergent (swarm) | Built on teams + shared blackboard | Indirect via shared state | High | Broad exploration at scale |
+
+Moderation is a controlled collaborative variant (turn-taking).
+
+**What crosses agent boundaries:**
+- Handoff — free-form summary in tool `context` + prior handoffs.
+- Delegation — worker gets only subtask instructions/attachments; coordinator gets typed result.
+- Team — shared backlog + point-to-point messages (no shared transcript).
+- Moderation — moderator sees full transcript; participants see their delivered entries + prompt.
+
+Prefer multi-agent when context degradation, contamination, single-perspective limits, overly broad toolset, or genuine parallel independence appear. Decompose by **context** boundaries, not by work-type titles.
+
+### 5.4 Coordination capabilities
+
+Each capability adds tools to the model’s tool loop.
+
+#### Delegation
+
+```java
+.capability(Delegation.to(Researcher.class, Analyst.class).maxParallelWorkers(3))
+```
+
+Creates subtask, spawns worker, awaits result, returns to coordinator. Workers isolate; coordinator synthesizes. Separate `Delegation` capabilities = separate concurrency budgets. Target can be `AutonomousAgent` or request-based `Agent`. `@Component description` of targets must be meaningful — it becomes tool description text.
+
+#### Handoff
+
+```java
+.capability(
+  TaskAcceptance.of(SupportTasks.RESOLVE)
+    .maxIterationsPerTask(3)
+    .canHandoffTo(BillingSpecialist.class, TechnicalSpecialist.class));
+```
+
+Transfers ownership of the **same** task. Source stops; target continues with handoff context. All participants typically share the same task type.
+
+#### Moderation
+
+```java
+.capability(Moderation.of(Buyer.class, Seller.class)
+  .maxRounds(10)
+  .maxIterationsPerTurn(10)
+  .maxConcurrentConversations(1));
+```
+
+- **Scripted** — moderator defines turn sequence upfront; framework drives steps.
+- **Directed** — moderator dynamically chooses who speaks next / when to end (`maxRounds` safety cap).
+
+Participants often need only a description; framework injects conversation tools. Multiple instances of the same type use distinct reference names.
+
+#### TeamLeadership
+
+```java
+.capability(TeamLeadership.of(TeamMember.of(Developer.class).maxInstances(3))
+  .maxConcurrentTeams(2));
+```
+
+Lead creates team, backlog tasks, messages, disbands. Members claim/complete autonomously and message peers (lead does not auto-see peer↔peer messages; lead sees backlog). Emergent/swarm ≈ team + shared blackboard (backlog, Entity, or View as tool).
+
+#### External input (human-in-the-loop)
+
+Not a capability — an **unassigned** task in a dependency chain. External caller `assign` + `complete` / `fail` via `forTask`. Example: draft agent → human approval task → publish agent.
+
+```java
+componentClient.forTask(approvalTaskId).assign(request.approvedBy());
+componentClient.forTask(approvalTaskId)
+  .complete(PublishingTasks.APPROVAL, new ApprovalDecision(...));
+// or: .fail("reason") → dependents CANCELLED
+```
+
+#### Composing capabilities
+
+Combine freely: handoff + external input, delegation + handoff, teams + approval gates, moderation + later delegation. The model chooses at runtime whether to retain ownership (delegate) or transfer it (handoff).
+
+### 5.5 Client API
+
+```java
+// One-shot: create task, start agent, auto-stop when queue drained
+var taskId = componentClient
+  .forAutonomousAgent(QuestionAnswerer.class, agentInstanceId)
+  .runSingleTask(QuestionTasks.ANSWER.instructions(request.question()));
+
+// Explicit create + assign (YOU must terminate())
+componentClient.forTask(taskId).create(...);
+componentClient.forAutonomousAgent(ReportAgent.class, id).assignTasks(id1, id2);
+componentClient.forAutonomousAgent(ReportAgent.class, id).terminate();
+
+// Lifecycle
+.suspend(); .resume(); .getState();
+.setup(AgentSetup.create()...); // before run/assign if dynamic
+
+// Task ops (agents or humans)
+.forTask(id).assign("user@x"); .complete(def, result); .fail("reason");
+.forTask(id).get(def); .result(def); .resultAsync(def);
+
+// Notifications (observability only — not source of truth)
+.forAutonomousAgent(Cls.class, id).notificationStream()
+```
+
+Rules:
+- One agent instance → one task `IN_PROGRESS` at a time; parallelism = more instances / delegation workers.
+- `runSingleTask` auto-stops after queue drain (including spawned subtasks). Explicit `assignTasks` does **not** auto-terminate — call `terminate()`.
+- Notification streams do not replay history; may lose events — query snapshots for truth.
+- Prefer `*Async` variants for composition/`CompletionStage`.
+
+### 5.6 Notifications
+
+Two families:
+
+1. **Agent `Notification`** (live stream on the agent instance): Lifecycle, Task, Handoff, Delegation, Team, Conversation, Messaging, Struggle.
+2. **`TaskNotification`** (entity terminals): Completed, ResultRejected, Failed, Cancelled.
+
+Struggle signals (configurable thresholds): `TaskStruggleDetected`, `TaskDependencyStuck`, `TaskApproachingMaxIterations`, `RepeatedIterationFailure`.
+
+Use for dashboards/UIs — never for business truth.
+
+### 5.7 Testing
+
+```java
+import static akka.javasdk.testkit.TestModelProvider.AutonomousAgentTools.*;
+
+public class QuestionAnswererIntegrationTest extends TestKitSupport {
+  private final TestModelProvider model = new TestModelProvider();
+
+  @Override
+  protected TestKit.Settings testKitSettings() {
+    return TestKit.Settings.DEFAULT
+      .withAdditionalConfig("akka.javasdk.agent.openai.api-key = n/a")
+      .withModelProvider(QuestionAnswerer.class, model);
+  }
+
+  @Test
+  public void shouldAnswerWithTypedResult() {
+    model.fixedResponse(
+      new TestModelProvider.AiResponse(completeTask(new Answer("4", 100)))
+    );
+    // trigger via endpoint, then:
+    Awaitility.await().ignoreExceptions().atMost(10, SECONDS).untilAsserted(() -> {
+      var snap = componentClient.forTask(taskId).get(QuestionTasks.ANSWER);
+      assertThat(snap.result().orElseThrow().answer()).isEqualTo("4");
+    });
+  }
+}
+```
+
+Helpers (prefer over raw tool names): `completeTask`, `completeTaskJson`, `failTask`, `handoffTo`, `delegateTo`, plus team/moderation helpers (`createTeam`, `claimTask`, `sendMessage`, `startScriptedConversation`, `submitTurn`, …).
+
+Multi-agent: one `TestModelProvider` per agent class; script with `whenMessage` / `whenToolResult`. Call `model.reset()` in `@AfterEach` when sharing providers.
+
+### 5.8 Multi-region replication
+
+**Autonomous Agents are not replicated** across regions. Instances stay where created and are not accessible from other regions. **Tasks are replicated** like other entities. Agent-state replication may come later.
+
+### 5.9 Model configuration (shared with request-based Agents)
+
+```hocon
+akka.javasdk.agent {
+  model-provider = openai
+  openai {
+    model-name = "gpt-4o-mini"
+    api-key = ${?OPENAI_API_KEY}
+  }
+}
+```
+
+Providers: `openai`, `azure`, `anthropic`, `bedrock`, `googleaigemini`, `vertexai`, `mistralai`, `huggingface`, `localai`, `ollama`. Thinking/reasoning, multimodal inputs, and prompt caching (Anthropic/Bedrock) apply as for request-based agents.
+
+## 6. Request-based Agents
+
+Request-based Agents (`extends Agent`) handle a **single request → single response**. They use session memory and can call tools within that request. For durable multi-step work or model-driven coordination, prefer `AutonomousAgent` (section 5) or compose with a `Workflow`.
+
+### Basic structure
 
 ```java
 @Component(id = "my-agent")
@@ -127,59 +639,36 @@ public class MyAgent extends Agent {
 }
 ```
 
-### Model configuration (application.conf)
-
-```hocon
-akka.javasdk.agent {
-    model-provider = openai
-    openai {
-        model-name = "gpt-4o-mini"
-        api-key = ${?OPENAI_API_KEY}
-    }
-}
-```
-
-Supported providers: `openai`, `azure`, `anthropic`, `bedrock`, `googleaigemini`, `vertexai`, `mistralai`, `huggingface`, `localai`, `ollama`.
-Models can be configured to enable thinking/reasoning, and agents support multimodal (image) inputs. Prompt caching is supported for Anthropic and Bedrock.
-
 ### Structured responses
 
 ```java
-// Always instruct the model in the system message to return JSON
 public record Activity(String name, String description) {}
 
 public Effect<Activity> query(String message) {
     return effects()
-        .systemMessage(SYSTEM_MESSAGE) // includes JSON format instructions
+        .systemMessage(SYSTEM_MESSAGE)
         .userMessage(message)
-        .responseConformsTo(Activity.class) // generates JSON schema automatically
+        .responseConformsTo(Activity.class)
         .thenReply();
 }
 ```
 
-Use `responseConformsTo` (schema-enforced, preferred) over `responseAs` (parse-only).
+Prefer `responseConformsTo` (schema-enforced) over `responseAs` (parse-only).
 
 ### Session memory
 
 ```java
-// Default: enabled, shared by session ID
-// Disable for stateless agents:
 effects().memory(MemoryProvider.none())
-
-// Limit context window:
 effects().memory(MemoryProvider.limitedWindow().readLast(5))
-
-// Filter by agent in multi-agent sessions:
 effects().memory(
     MemoryProvider.limitedWindow()
         .filtered(MemoryFilter.includeFromAgentId("weather-agent"))
 )
 ```
 
-### Streaming responses
+### Streaming (token stream)
 
 ```java
-// Agent method — returns StreamEffect
 public StreamEffect query(String message) {
     return streamEffects()
         .systemMessage(SYSTEM_MESSAGE)
@@ -187,23 +676,17 @@ public StreamEffect query(String message) {
         .thenReply();
 }
 
-// Endpoint consuming the stream
-@Post("/ask")
-public HttpResponse ask(Request request) {
-    var tokenStream = componentClient
-        .forAgent()
-        .inSession(request.sessionId())
-        .tokenStream(MyAgent::query)
-        .source(request.message());
-
-    return HttpResponses.streamText(tokenStream);
-}
+var tokenStream = componentClient
+    .forAgent()
+    .inSession(request.sessionId())
+    .tokenStream(MyAgent::query)
+    .source(request.message());
+return HttpResponses.streamText(tokenStream);
 ```
 
 ### Function tools
 
 ```java
-// Tool defined in a separate class
 public class WeatherService {
     @FunctionTool(description = "Returns weather forecast for a given city.")
     public String getWeather(
@@ -212,40 +695,23 @@ public class WeatherService {
     ) { ... }
 }
 
-// Register in agent
 public Effect<String> query(String message) {
     return effects()
         .systemMessage(SYSTEM_MESSAGE)
-        .tools(weatherService)       // instance
-        .tools(WeatherService.class) // or class (lazy, requires DependencyProvider)
+        .tools(weatherService)
+        .tools(WeatherService.class)
         .userMessage(message)
         .thenReply();
 }
-
-// Tool defined directly in agent (implicit registration)
-@FunctionTool(description = "Returns current date in yyyy-MM-dd format")
-private String getCurrentDate() {
-    return LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
-}
 ```
 
-### Autonomous Multi-Agent Coordination
+`@FunctionTool` methods on the agent class register implicitly.
 
-Autonomous Agents have built-in capabilities for multi-agent coordination exposed as tools. Without manual orchestration code, they can:
-- Delegate subtasks to specialist workers
-- Hand off work to a peer
-- Lead a team that shares a task list
-- Moderate a turn-taking conversation
+### Calling from Workflows
 
-When the flow is dynamic and determined by the model, use Autonomous Agents.
+Use Workflows to call request-based Agents when the step sequence is **deterministic and fixed**. For dynamic model-chosen next steps, use `AutonomousAgent` coordination instead.
 
-### Calling agents from Workflows
-
-Use Workflows to call agents only when the sequence of steps is deterministic and fixed.
-
----
-
-## 6. Workflows
+## 7. Workflows
 
 ### Structure and settings
 Workflows have a fluent API that makes defining multi-step processes intuitive. Workflows can also emit streams of real-time notifications to subscribers to keep downstream systems informed as steps progress.
@@ -343,7 +809,7 @@ private StepEffect askWeatherAndTraffic() throws Exception {
 
 ---
 
-## 7. Event Sourced Entities
+## 8. Event Sourced Entities
 
 ```java
 @Component(id = "wallet")
@@ -403,7 +869,7 @@ public sealed interface WalletEvent {
 
 ---
 
-## 8. Key Value Entities
+## 9. Key Value Entities
 
 ```java
 @Component(id = "counter")
@@ -439,7 +905,7 @@ public class CounterEntity extends KeyValueEntity<Counter> {
 
 ---
 
-## 9. Views
+## 10. Views
 
 Views and consumers can be configured to start from a snapshot instead of replaying the full event history. This significantly reduces startup time and resource usage for components that subscribe to high-volume event streams.
 
@@ -483,7 +949,7 @@ public class CustomersByNameView extends View {
 
 ---
 
-## 10. HTTP Endpoints
+## 11. HTTP Endpoints
 
 ```java
 @HttpEndpoint("/carts")
@@ -548,7 +1014,7 @@ public HttpResponse streamCustomers(String city) {
 
 ---
 
-## 11. Consumers (Event-Driven)
+## 12. Consumers (Event-Driven)
 
 Like Views, Consumers can be configured to start from snapshots instead of replaying the full event history.
 
@@ -592,29 +1058,28 @@ public class OrderPublisher extends Consumer {
 
 ---
 
-## 12. Multi-Agent Orchestration — Patterns
+## 13. Multi-Agent Orchestration — Patterns
 
-Akka supports two distinct approaches to multi-agent orchestration. Choose the right one based on whether the flow is deterministic or dynamic.
+Two approaches. Choose by whether the flow is deterministic or model-driven. Full pattern detail: section 5.3–5.4.
 
-### 1. Autonomous Agent Coordination (Dynamic)
+### 1. AutonomousAgent coordination (dynamic)
 
-When the sequence of steps is dynamic and decided by the AI model, use an Autonomous Agent. Autonomous Agents have built-in multi-agent coordination capabilities exposed as tools. You do not need to write orchestration code.
+When the next step is a model judgment, use `AutonomousAgent` with built-in capabilities (no orchestration code):
 
-Capabilities:
-- **Delegate**: Assign a subtask to a specialist worker agent.
-- **Hand-off**: Transfer work to a peer agent.
-- **Lead Team**: Manage a team that shares a task list.
-- **Moderate**: Moderate a turn-taking conversation among agents.
+- **Delegation** — fan-out/fan-in; retain ownership; synthesize typed results
+- **Handoff** (`canHandoffTo`) — transfer ownership of the same task
+- **TeamLeadership** — shared backlog + peer messaging
+- **Moderation** — turn-taking conversations (scripted or directed)
 
-### 2. Workflow Orchestration (Deterministic)
+### 2. Workflow orchestration (deterministic)
 
-When the sequence of steps is fixed in code, use a Workflow to call Autonomous Agents.
+When the sequence is fixed in code, use a `Workflow` calling request-based `Agent`s and/or `AutonomousAgent`s (e.g. one LLM call per step).
 
 ```
-Workflow → Agent(s)           ← sequential or parallel deterministic orchestration
-Workflow → A2A/ACP → Agents   ← external agent protocols
-Agent → Endpoint (HTTP/gRPC)  ← calling external services
-Broker → Consumer → Agent     ← event-triggered agents
+Workflow → Agent / AutonomousAgent  ← sequential or parallel fixed orchestration
+Workflow → A2A/ACP → Agents         ← external agent protocols
+Agent → Endpoint (HTTP/gRPC)        ← calling external services
+Broker → Consumer → Agent           ← event-triggered agents
 ```
 
 ### Forbidden patterns (never use)
@@ -626,7 +1091,7 @@ Endpoint → Endpoint directly  ← bypasses durable execution
 
 ---
 
-## 13. Spec-Driven Development (SDD) Workflow
+## 14. Spec-Driven Development (SDD) Workflow
 
 ### Full cycle
 
@@ -666,7 +1131,7 @@ Plan goes in `/akka:plan` — that is where architecture decisions live.
 
 ---
 
-## 14. Testing
+## 15. Testing
 
 ### Unit test — Entity
 
@@ -685,7 +1150,7 @@ public void testWithdraw() {
 }
 ```
 
-### Integration test — Agent with mocked model
+### Integration test — request-based Agent with mocked model
 
 ```java
 public class AgentTest extends TestKitSupport {
@@ -713,6 +1178,10 @@ public class AgentTest extends TestKitSupport {
 }
 ```
 
+### Integration test — AutonomousAgent
+
+See section 5.7. Mock with `TestModelProvider` + `AutonomousAgentTools.completeTask` / `handoffTo` / `delegateTo`, then poll `componentClient.forTask(taskId).get(…)` via Awaitility.
+
 ### Integration test — Consumer with mocked topic
 
 ```java
@@ -739,13 +1208,14 @@ public void testOrderProcessing() {
 
 ---
 
-## 15. Code Quality Rules
+## 16. Code Quality Rules
 
 ### Architecture
 - Domain classes have **zero** Akka imports.
 - Endpoints never call domain layer directly — always via ComponentClient.
 - Workflows own deterministic orchestration, retries, compensation, and state transitions.
-- Autonomous Agents own dynamic multi-agent orchestration via built-in capabilities.
+- AutonomousAgents own dynamic multi-agent orchestration via built-in capabilities (section 5).
+- Request-based Agents own single-request LLM interactions (section 6).
 
 ### Entities
 - Always override `emptyState()`.
@@ -759,11 +1229,12 @@ public void testOrderProcessing() {
 - For incompatible schema changes: new class, new id, two-phase deployment.
 - Views are eventually consistent — document this for callers.
 
-### Agents
-- Set step timeout > 30s for LLM calls (they are slow).
-- Always define `defaultStepRecovery` in Workflow settings when calling agents.
-- Use `responseConformsTo` for structured output when the model supports schema.
-- `MemoryProvider.none()` for agents that should not retain session history.
+### Agents (both kinds)
+- Set Workflow step timeout > 30s for LLM calls (they are slow).
+- Always define `defaultStepRecovery` in Workflow settings when calling agents from steps.
+- Request-based: use `responseConformsTo`; `MemoryProvider.none()` when session history must not persist.
+- Autonomous: mandatory `@Component description`; declare tasks via `TaskAcceptance`; put orchestration in capabilities, not `instructions()`; right-size `maxIterationsPerTask`; query task snapshots for truth, not notification streams.
+- Autonomous agents are **not** multi-region replicated; tasks are.
 
 ### Endpoints
 - Every endpoint must have an explicit `@Acl` annotation.
@@ -772,21 +1243,24 @@ public void testOrderProcessing() {
 
 ---
 
-## 16. Architecture Decision Guide
+## 17. Architecture Decision Guide
 
 | Question | Answer |
 |----------|--------|
-| Single LLM task | `Autonomous Agent` alone |
-| Multiple LLM tasks in a fixed sequence | `Workflow` orchestrating `Autonomous Agent`s |
-| Need retry / compensation / durable execution | Always `Workflow` |
+| Single LLM Q&A (request-response) | Request-based `Agent` |
+| Open-ended / durable typed LLM task | `AutonomousAgent` alone (`runSingleTask`) |
+| Multiple LLM tasks in a fixed sequence | `Workflow` orchestrating Agents / AutonomousAgents |
+| Need retry / compensation with fixed steps | `Workflow` |
+| Need durable multi-step with model choosing next step | `AutonomousAgent` (built-in durability; no Workflow required) |
 | Audit trail of all state changes required | `EventSourcedEntity` |
 | Simple state, no history needed | `KeyValueEntity` |
 | Query multiple entities by attribute | `View` |
 | React to entity changes asynchronously | `Consumer` |
-| AI with access to domain state | `Autonomous Agent` + `ComponentClient` + Entity/View as tools |
-| Human approval checkpoint | `Workflow` with `thenPause()` |
-| Dynamic multi-agent coordination | `Autonomous Agent` using delegate/handoff/lead capabilities |
-| Stream LLM tokens to browser | `StreamEffect` in Agent + SSE in Endpoint |
+| AI with access to domain state | Agent/AutonomousAgent + Entity/View as `@FunctionTool` / `.tools(Class)` |
+| Human approval checkpoint | `Workflow.thenPause()` **or** unassigned Autonomous task + `forTask.complete/fail` |
+| Dynamic multi-agent coordination | `AutonomousAgent` Delegation / handoff / TeamLeadership / Moderation |
+| Stream LLM tokens to browser | `StreamEffect` on request-based Agent + SSE |
+| Observe AutonomousAgent progress | Notification stream (SSE) + poll task snapshot for truth |
 | New feature from scratch | Use SDD: `/akka:specify` → `/akka:plan` → `/akka:implement` |
 | Millions of events/sec from Kafka | `Consumer` + `@Consume.FromTopic` + idempotent entity writes |
 | Single entity receiving all writes (hotspot) | Split by sub-key + aggregate in `View` (CQRS) |
@@ -797,7 +1271,7 @@ public void testOrderProcessing() {
 
 ---
 
-## 17. High-Volume Processing Patterns
+## 18. High-Volume Processing Patterns
 
 This section covers architectural decisions specific to systems requiring high throughput,
 large-scale data pipelines, and sustained concurrent workloads.
@@ -1039,7 +1513,9 @@ replicated writes (CRDT):
 
 ## Reference
 
-- Akka SDK docs: https://code.akka.io/docs
+- Autonomous Agents: https://doc.akka.io/sdk/autonomous-agents.html
+- Defining / Tasks / Capabilities / Client / Notifications / Testing: under `/sdk/autonomous-agents/`
+- Akka SDK docs: https://doc.akka.io/sdk/
 - SDD guide: https://doc.akka.io/concepts/spec-driven-development.html
 - Multi-agent sample: https://github.com/akka-samples/multi-agent
 - Akka plugin marketplace: `/plugin marketplace add akka/ai-marketplace`

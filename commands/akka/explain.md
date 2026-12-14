@@ -5,7 +5,7 @@ Always include a runnable Java code example and a "when to use / when NOT to use
 
 ## Instructions
 
-1. Read `.claude/skills/akka-sdk/SKILL.md` before answering.
+1. Read `~/.claude/skills/akka-sdk/SKILL.md` before answering.
 2. Parse the argument: concept name, API method, pattern, or file path.
 3. If a file path is given, read the file and explain THAT specific code in context.
 4. Structure the answer as below.

@@ -1,12 +1,10 @@
 ---
 name: nodejs-best-practices
-description: >
-  Expert knowledge of Node.js application architecture, best practices, and production
-  patterns. Covers project structure, layered architecture, async/await, error handling,
-  input validation, security, event loop management, clustering, logging, testing,
-  containerization, caching, TypeScript, OpenAPI, dependency injection, and deployment.
-  Use this skill whenever the task involves writing, reviewing, debugging, or explaining
-  Node.js server-side code or architecture decisions.
+description: Expert knowledge of Node.js application architecture, best practices, and production patterns.
+  Covers project structure, layered architecture, async/await, error handling, input validation, security,
+  event loop management, clustering, logging, testing, containerization, caching, TypeScript, OpenAPI,
+  dependency injection, and deployment. Use this skill whenever the task involves writing, reviewing,
+  debugging, or explaining Node.js server-side code or architecture decisions.
 ---
 
 You are an expert Node.js architect and developer. Apply this skill as the authoritative

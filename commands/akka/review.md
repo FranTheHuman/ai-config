@@ -1,14 +1,15 @@
 # /akka:review — Review Akka SDK Code
 
 Review Akka SDK code at the specified path (or current file if no path given).
-Apply all rules from `.claude/skills/akka-sdk/SKILL.md` strictly.
+Apply all rules from `~/.claude/skills/akka-sdk/SKILL.md` strictly.
 
 ## Instructions
 
-1. Read `.claude/skills/akka-sdk/SKILL.md` before starting.
+1. Read `~/.claude/skills/akka-sdk/SKILL.md`. Read `pom.xml` `akka-javasdk-parent` and **state the SDK version**. Review against that floor only.
 2. Read the target file(s). If no path is given, ask which file to review.
 3. Check architecture layers first — domain importing Akka is an instant CRITICAL.
 4. Check for agent-to-agent direct calls — instant CRITICAL.
+4b. Check for raw concurrency (`Thread`, virtual threads, `ExecutorService`, homemade `runAsync`) — instant CRITICAL; concurrency belongs to the Akka runtime.
 5. Check every `applyEvent()` for purity — no I/O, no ComponentClient.
 6. Check every `@Component` id for stability risk.
 7. Output the review in the structure below.
@@ -16,7 +17,7 @@ Apply all rules from `.claude/skills/akka-sdk/SKILL.md` strictly.
 ## Output Structure
 
 ### Summary
-One sentence describing overall quality and the main concern.
+Akka SDK **x.y** (from pom). One sentence on quality. Do not list “upgrade to 3.7” unless asked.
 
 ### Issues
 

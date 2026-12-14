@@ -1,13 +1,13 @@
-# /new-endpoint — Generate a Reactive REST Endpoint
+# /new-endpoint — Generate a REST Endpoint
 
-Generate a complete Quarkus REST endpoint (formerly RESTEasy Reactive) for an existing entity.
-All methods return `Uni<T>` and run on the I/O thread unless explicitly blocked.
-Apply `.claude/skills/quarkus-reactive/SKILL.md` throughout.
+Generate a REST endpoint for an existing entity that **matches the project**:
+Quarkus REST or RESTEasy Classic; `Uni<T>` if Hibernate Reactive, plain `T` + `@Transactional` if ORM blocking.
+Apply `~/.claude/skills/quarkus-expert/SKILL.md`.
 
 ## Instructions
 
-1. Read `.claude/skills/quarkus-reactive/SKILL.md` before generating any code.
-2. Locate the entity and its repository in `src/main/java/`. Read both files.
+1. Read `~/.claude/skills/quarkus-expert/SKILL.md`. Read `pom.xml` and **state the Quarkus version** and REST/persistence stack.
+2. Locate the entity and its repository in `src/main/java/`. Read both files. If the entity is ORM Panache, do **not** return `Uni`.
 3. Determine the HTTP operations requested (default: full CRUD if not specified).
 4. Generate a resource class following the conventions below.
 5. Generate OpenAPI annotations if `quarkus-smallrye-openapi` is in `pom.xml`.
@@ -69,9 +69,10 @@ Examples:
 
 ## Constraints from Skill
 
-- All methods return `Uni<T>` or `Uni<Response>` — never a raw `T` unless justified with `@Blocking`
+- Reactive: methods return `Uni<T>` / `Uni<Response>`; writes `@WithTransaction`
+- Blocking ORM: methods return `T` / `Response`; writes `@Transactional`; do not add `@WithTransaction`
 - `list()` must always paginate — never return unbounded results
 - POST returns `201 Created` with `Location` header pointing to the new resource URI
 - PUT returns `200 OK` with the updated entity, or `404` if not found
 - DELETE returns `204 No Content` on success, or `404` if not found
-- `@WithTransaction` on every write method — never omit it
+- Keep the REST artifact the project already uses (`quarkus-rest*` vs `quarkus-resteasy*`)

@@ -1,23 +1,24 @@
 # /nodejs:review — Review Node.js Code
 
 Review Node.js / Express code at the specified path (or current file if no path given).
-Apply all rules from `.claude/skills/nodejs-best-practices/SKILL.md` strictly.
+Apply all rules from `~/.claude/skills/nodejs-best-practices/SKILL.md` strictly.
 
 ## Instructions
 
-1. Read `.claude/skills/nodejs-best-practices/SKILL.md` before starting.
-2. Read the target file(s). If no path is given, ask which file to review.
-3. Check architecture layers first — DB query in a controller is an instant CRITICAL.
-4. Check for `console.log()` in production code — instant WARNING.
-5. Check for hardcoded secrets — instant CRITICAL.
-6. Check for missing `await` on async calls — instant CRITICAL.
-7. Check anti-patterns table from skill section 18.
-8. Output the review in the structure below.
+1. Read `~/.claude/skills/nodejs-best-practices/SKILL.md` before starting.
+2. Read `package.json` engines / Dockerfile and **state the Node major**. Review against that line only; do not flag valid older APIs as bugs or push a silent major upgrade.
+3. Read the target file(s). If no path is given, ask which file to review.
+4. Check architecture layers first — DB query in a controller is an instant CRITICAL.
+5. Check for `console.log()` in production code — instant WARNING.
+6. Check for hardcoded secrets — instant CRITICAL.
+7. Check for missing `await` on async calls — instant CRITICAL.
+8. Check anti-patterns table from skill section 18 (and §19 only if engines allow).
+9. Output the review in the structure below.
 
 ## Output Structure
 
 ### Summary
-One sentence describing overall quality and the main concern.
+Node **N** (from engines/Docker). One sentence on quality. Do not list “upgrade to 24/26” unless asked.
 
 ### Issues
 

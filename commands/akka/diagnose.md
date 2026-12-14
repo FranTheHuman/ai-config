@@ -5,7 +5,7 @@ Identify the root cause, explain why it happened, and provide a concrete fix.
 
 ## Instructions
 
-1. Read `.claude/skills/akka-sdk/SKILL.md` before diagnosing.
+1. Read `~/.claude/skills/akka-sdk/SKILL.md`. Note SDK version from pom.
 2. If no stacktrace or error message is provided, ask for it before proceeding.
 3. Read the files mentioned in the stacktrace or provided by the user.
 4. Classify the root cause into one of the categories below.
@@ -25,6 +25,9 @@ Identify the root cause, explain why it happened, and provide a concrete fix.
 | **Missing error forwarding** | Unhandled exceptions crash the actor, no client response |
 | **applyEvent blocking** | Non-deterministic replay, intermittent state corruption |
 | **Hotspot entity** | Single entity serializing all writes, throughput bottleneck |
+| **Wrong SDK API for pom** | Compile errors for AutonomousAgent on <3.6, Decision guardrails on 3.6, removed EvalKit on ≥3.7.2 |
+| **Trusting notification stream only** | Missed task completion; stream dropped events — must poll snapshot |
+| **Raw Java / virtual threads** | Race conditions, lost durability, blocked actors — must use SDK components / Effects / invokeAsync |
 
 ## Output Structure
 

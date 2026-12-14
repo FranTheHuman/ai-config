@@ -5,7 +5,7 @@ Identify the root cause, explain why it happened, and provide a concrete fix.
 
 ## Instructions
 
-1. Read `.claude/skills/nodejs-best-practices/SKILL.md` before diagnosing.
+1. Read `~/.claude/skills/nodejs-best-practices/SKILL.md` before diagnosing.
 2. If no error message or stacktrace is provided, ask for it before proceeding.
 3. Read the files referenced in the error or provided by the user.
 4. Classify the root cause into one of the categories below.
@@ -52,7 +52,7 @@ Node.js execution model or architecture principle.
 ### Prevention
 
 The ESLint rule, architecture rule, or coding habit to apply going forward.
-Reference the relevant section of `.claude/skills/nodejs-best-practices/SKILL.md`.
+Reference the relevant section of `~/.claude/skills/nodejs-best-practices/SKILL.md`.
 
 ## Arguments
 

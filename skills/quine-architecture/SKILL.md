@@ -85,7 +85,7 @@ for deprecation). **Always use Cypher.** All examples in this skill are Cypher.
 
 Quine nodes are backed by actors internally, and standing query backpressure uses
 Akka Streams. This is implementation detail — **you never write actor code for
-Quine**. If you're coming from the `akka-master` skill, the conceptual lineage
+Quine**. If you're coming from the `akka-sdk` skill, the conceptual lineage
 (supervision, backpressure, lightweight units of computation) will feel familiar,
 but Quine exposes none of it directly. You design in Cypher and YAML/JSON, not Akka.
 

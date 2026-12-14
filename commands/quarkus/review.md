@@ -1,20 +1,21 @@
 # /review — Quarkus Code Review
 
 Review the Quarkus code at the specified path (or the current file if no path is given).
-Apply the rules from `.claude/skills/quarkus-reactive/SKILL.md` strictly.
+Apply the rules from `~/.claude/skills/quarkus-expert/SKILL.md` strictly.
 
 ## Instructions
 
-1. Read `.claude/skills/quarkus-reactive/SKILL.md` before starting.
-2. Read the target file(s). If no path is given, ask the user which file to review.
-3. Scan imports first — wrong imports (ORM vs Reactive) are an instant CRITICAL.
-4. Check every method for thread-safety and transaction correctness.
-5. Output the review in the structure below.
+1. Read `~/.claude/skills/quarkus-expert/SKILL.md` before starting.
+2. Read `pom.xml` and **state the Quarkus version**. Review against that version only; do not flag valid older APIs as bugs.
+3. Read the target file(s). If no path is given, ask the user which file to review.
+4. Scan imports first — wrong imports (ORM vs Reactive) are an instant CRITICAL.
+5. Check every method for thread-safety and transaction correctness (rules that exist **on this BOM**).
+6. Output the review in the structure below.
 
 ## Output Structure
 
 ### Summary
-One sentence describing the overall quality and main concern.
+Quarkus **x.y** (from pom). One sentence on quality. Do not list “upgrade to 3.40/4.0” unless asked.
 
 ### Issues
 

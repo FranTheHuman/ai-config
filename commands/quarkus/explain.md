@@ -5,7 +5,7 @@ Prioritize practical clarity over theoretical depth. Always include runnable cod
 
 ## Instructions
 
-1. Read `.claude/skills/quarkus-reactive/SKILL.md` before answering.
+1. Read `~/.claude/skills/quarkus-expert/SKILL.md` before answering.
 2. Parse the argument: is it a concept, an API method, a code snippet, or a file path?
 3. Structure the explanation as described below.
 4. If the argument is a file path, read the file and explain *that specific code* in context.
