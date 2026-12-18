@@ -97,6 +97,7 @@ import re
 from pathlib import Path
 
 repo = Path(__import__("os").environ["ROOT"]) / "agents"
+oc_seed = Path(__import__("os").environ["ROOT"]) / "opencode-dist" / "agents"
 dest = Path(__import__("os").environ["OPENCODE_AGENTS_DIR"])
 
 def split_fm(text: str):
@@ -111,8 +112,13 @@ updated = 0
 for src in sorted(repo.glob("*.md")):
     out = dest / src.name
     if not out.exists():
-        print(f"  · skip {src.name} (no hay agent OpenCode)")
-        continue
+        seed = oc_seed / src.name
+        if seed.exists():
+            out.write_text(seed.read_text(encoding="utf-8"), encoding="utf-8")
+            print(f"  + seed {src.name} (desde opencode-dist/agents)")
+        else:
+            print(f"  · skip {src.name} (no hay agent OpenCode)")
+            continue
     _, src_body = split_fm(src.read_text(encoding="utf-8"))
     oc_fm, _ = split_fm(out.read_text(encoding="utf-8"))
     if oc_fm is None:

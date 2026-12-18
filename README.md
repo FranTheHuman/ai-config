@@ -19,6 +19,7 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── quarkus-master.md
 │   ├── quine-master.md
 │   ├── react-master.md      # skills: react-best-practices + ui-ux-craft
+│   ├── scala-master.md
 │   ├── tigerbeetle-master.md
 │   ├── aws-architect-master.md
 │   └── terraform-master.md
@@ -33,6 +34,7 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── quarkus-expert/
 │   ├── quine-architecture/
 │   ├── react-best-practices/
+│   ├── scala-expert/
 │   ├── tigerbeetle-java/
 │   ├── aws-architecture/
 │   ├── aws-agent-toolkit/
@@ -48,6 +50,7 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── quarkus/
 │   ├── quine/
 │   ├── react/
+│   ├── scala/               # review, new-feature, audit, diagnose, explain
 │   ├── tb/
 │   ├── aws/
 │   └── terraform/
@@ -142,6 +145,7 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `quarkus-master` | Quarkus reactive — Mutiny, Panache, Kafka, GraalVM |
 | `quine-master` | Quine streaming graph — standing queries, ingest, modeling |
 | `react-master` | React 19 + UI craft (`react-best-practices` + `ui-ux-craft`) |
+| `scala-master` | Scala 3.9/3.3 LTS & 2.13 — FP, ADTs, Direct-style (Ox/Tapir), Cats Effect, ZIO, Akka/Pekko, Spark |
 | `tigerbeetle-master` | TigerBeetle — modeling, recipes, Java SDK, ops |
 | `aws-architect-master` | AWS architecture + Agent Toolkit procedures |
 | `terraform-master` | Terraform/OpenTofu — modules, state, CI, safe plan/apply |
@@ -159,6 +163,7 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `quarkus-expert` | Mutiny, Hibernate Reactive, Panache, Kafka/Pulsar |
 | `quine-architecture` | Three-Part System, IDs, idempotency |
 | `react-best-practices` | React 19, Zustand, TanStack Query, Compiler (pareja: `ui-ux-craft`) |
+| `scala-expert` | Scala 3/2 version lock, FP & nrinaudo best practices, performance, sbt 1/2, ecosystem routing |
 | `tigerbeetle-java` | Java SDK, batches, errors |
 | `aws-architecture` | Architecture with mandatory OSS comparison |
 | `aws-agent-toolkit` | Router for official AWS Agent Toolkit skills + MCP |
@@ -177,6 +182,7 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `quarkus` | `/quarkus:review`, `new-endpoint`, `new-entity`, `explain`, `diagnose` |
 | `quine` | `/quine:review`, `design`, `model`, `standing-query`, `deploy` |
 | `react` | `/react:review`, `scaffold`, `new-feature`, `explain`, `diagnose` |
+| `scala` | `/scala:review`, `new-feature`, `audit`, `diagnose`, `explain` |
 | `tb` | `/tb:review`, `scaffold`, `model`, `recipe`, `explain` |
 | `aws` | `/aws:setup`, `implement`, `costs` |
 | `terraform` | `/terraform:review`, `plan-safe`, `module` |
