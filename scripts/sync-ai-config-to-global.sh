@@ -10,11 +10,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 [[ -f "$ROOT/skills/akka-sdk/SKILL.md" ]] || { echo "Ejecutá desde AI Config"; exit 1; }
 
-# Skills: mismos árboles para Cursor (~/.claude + ~/.agents) y OpenCode/Ollama.
+# Skills: mismos árboles para Claude, Agents, OpenCode/Ollama y Cursor.
 SKILL_TARGETS=(
   "$HOME/.claude/skills"
   "$HOME/.agents/skills"
   "$HOME/.config/opencode/skills"
+  "$HOME/.cursor/skills"
 )
 
 # Agents en formato Claude/Cursor (frontmatter Claude Code).
