@@ -27,7 +27,8 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── design-patterns-master.md
 │   ├── agentic-architect.md
 │   ├── software-architect-master.md
-│   └── agentic-coding-coach.md
+│   ├── agentic-coding-coach.md
+│   └── pekko-master.md
 │
 ├── skills/                  # Bases de conocimiento (SKILL.md + referencias)
 │   ├── akka-sdk/
@@ -48,7 +49,8 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── design-patterns-expert/
 │   ├── agentic-architecture/
 │   ├── software-architect/
-│   └── agentic-coding-craft/
+│   ├── agentic-coding-craft/
+│   └── pekko-expert/
 │
 ├── commands/                # Slash commands por dominio
 │   ├── akka/                # review, specify, plan, new-component, diagnose, explain, pricing
@@ -68,7 +70,8 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── design-patterns/     # choose, review
 │   ├── agentic-architecture/# design, review
 │   ├── software-architect/  # design, review
-│   └── agentic-coding/      # review, plan
+│   ├── agentic-coding/      # review, plan
+│   └── pekko/               # review, migrate, design
 │
 └── scripts/                 # Sync global + upstream AWS/Terraform
 ```
@@ -169,6 +172,7 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `agentic-architect` | LLM-driven workflows: routing, reflection, agents, multi-agent, HITL |
 | `software-architect-master` | System design, ADRs, NFRs, scalability, distributed trade-offs |
 | `agentic-coding-coach` | Human-AI collaboration: planning, context, verification, ownership |
+| `pekko-master` | Apache Pekko — actors, streams, cluster, persistence, HTTP/gRPC, Akka 2.6 migration |
 
 ## Current skills
 
@@ -193,6 +197,7 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `agentic-architecture` | Agentic system patterns: controlled flows, router, parallel, reflection, HITL, agents, multi-agent, MCP |
 | `software-architect` | System architecture, ADRs, NFRs, scalability, resilience, tech selection |
 | `agentic-coding-craft` | Planning, context, verification, parallelization, collaboration, ownership with AI agents |
+| `pekko-expert` | Apache Pekko fork of Akka 2.6: typed/classic actors, streams, cluster, persistence, HTTP/gRPC, connectors, MCP/A2A backends |
 
 ## Current commands
 
@@ -216,6 +221,7 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `agentic-architecture` | `/agentic-architecture:design`, `review` |
 | `software-architect` | `/software-architect:design`, `review` |
 | `agentic-coding` | `/agentic-coding:review`, `plan` |
+| `pekko` | `/pekko:review`, `migrate`, `design` |
 
 ### AWS Agent Toolkit (global)
 
