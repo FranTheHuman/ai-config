@@ -22,7 +22,12 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── scala-master.md
 │   ├── tigerbeetle-master.md
 │   ├── aws-architect-master.md
-│   └── terraform-master.md
+│   ├── terraform-master.md
+│   ├── clean-code-master.md
+│   ├── design-patterns-master.md
+│   ├── agentic-architect.md
+│   ├── software-architect-master.md
+│   └── agentic-coding-coach.md
 │
 ├── skills/                  # Bases de conocimiento (SKILL.md + referencias)
 │   ├── akka-sdk/
@@ -38,7 +43,12 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── tigerbeetle-java/
 │   ├── aws-architecture/
 │   ├── aws-agent-toolkit/
-│   └── terraform-expert/
+│   ├── terraform-expert/
+│   ├── clean-code-expert/
+│   ├── design-patterns-expert/
+│   ├── agentic-architecture/
+│   ├── software-architect/
+│   └── agentic-coding-craft/
 │
 ├── commands/                # Slash commands por dominio
 │   ├── akka/                # review, specify, plan, new-component, diagnose, explain, pricing
@@ -53,7 +63,12 @@ Este repo es la **fuente canónica**. Un sync la publica a los directorios globa
 │   ├── scala/               # review, new-feature, audit, diagnose, explain
 │   ├── tb/
 │   ├── aws/
-│   └── terraform/
+│   ├── terraform/
+│   ├── clean-code/          # review, refactor
+│   ├── design-patterns/     # choose, review
+│   ├── agentic-architecture/# design, review
+│   ├── software-architect/  # design, review
+│   └── agentic-coding/      # review, plan
 │
 └── scripts/                 # Sync global + upstream AWS/Terraform
 ```
@@ -149,6 +164,11 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `tigerbeetle-master` | TigerBeetle — modeling, recipes, Java SDK, ops |
 | `aws-architect-master` | AWS architecture + Agent Toolkit procedures |
 | `terraform-master` | Terraform/OpenTofu — modules, state, CI, safe plan/apply |
+| `clean-code-master` | Clean Code, SOLID, code smells, naming, functions, tests |
+| `design-patterns-master` | GoF + modern patterns, composition vs inheritance |
+| `agentic-architect` | LLM-driven workflows: routing, reflection, agents, multi-agent, HITL |
+| `software-architect-master` | System design, ADRs, NFRs, scalability, distributed trade-offs |
+| `agentic-coding-coach` | Human-AI collaboration: planning, context, verification, ownership |
 
 ## Current skills
 
@@ -168,6 +188,11 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `aws-architecture` | Architecture with mandatory OSS comparison |
 | `aws-agent-toolkit` | Router for official AWS Agent Toolkit skills + MCP |
 | `terraform-expert` | Router + integration (CFN, sync Babenko upstream) |
+| `clean-code-expert` | Clean Code, SOLID, smells, naming, functions, classes, error handling, tests |
+| `design-patterns-expert` | Pattern selection and trade-offs (GoF + modern idioms + composition vs inheritance) |
+| `agentic-architecture` | Agentic system patterns: controlled flows, router, parallel, reflection, HITL, agents, multi-agent, MCP |
+| `software-architect` | System architecture, ADRs, NFRs, scalability, resilience, tech selection |
+| `agentic-coding-craft` | Planning, context, verification, parallelization, collaboration, ownership with AI agents |
 
 ## Current commands
 
@@ -186,6 +211,11 @@ git add commands/my-domain/ && git commit -m "feat(commands): add /my-domain:my-
 | `tb` | `/tb:review`, `scaffold`, `model`, `recipe`, `explain` |
 | `aws` | `/aws:setup`, `implement`, `costs` |
 | `terraform` | `/terraform:review`, `plan-safe`, `module` |
+| `clean-code` | `/clean-code:review`, `refactor` |
+| `design-patterns` | `/design-patterns:choose`, `review` |
+| `agentic-architecture` | `/agentic-architecture:design`, `review` |
+| `software-architect` | `/software-architect:design`, `review` |
+| `agentic-coding` | `/agentic-coding:review`, `plan` |
 
 ### AWS Agent Toolkit (global)
 
